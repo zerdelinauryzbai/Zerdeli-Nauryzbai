@@ -967,7 +967,7 @@ const waBtn=(p,small)=>{const n=waNum(p);if(!n)return esc(p||'');return `<a clas
 const stuLes=s=>{const ex=(s.extra||[]).map(nsub);if(Array.isArray(s.lessons)&&(s.lessons.length||ex.length)){const add=ex.length?S.lessons.filter(l=>l.groupId===s.groupId&&ex.includes(nsub(l.subject))&&!s.lessons.includes(l.id)).map(l=>l.id):[];return add.length?[...s.lessons,...add]:s.lessons}return S.lessons.filter(l=>l.groupId===s.groupId).map(l=>l.id)};
 const stuGroups=s=>{const g=new Set();for(const id of stuLes(s)){const l=lBy(id);if(l)g.add(l.groupId)}if(s.groupId)g.add(s.groupId);return [...g]};
 const stuGNames=s=>(gBy(s.groupId)?[s.groupId,...xGids(s)]:stuGroups(s)).map(g=>gBy(g)?.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'kk',{numeric:true})).join(', ');
-const inLesson=l=>active().filter(s=>stuLes(s).includes(l.id)).sort(byName);
+const inLesson=(l,d)=>active().filter(s=>stuLes(s).includes(l.id)&&(!d||!s.joined||String(s.joined).slice(0,10)<=d)).sort(byName);const jDt=a=>a?.date||(/\d{4}-\d\d-\d\d$/.exec(a?.id||'')||[])[0]||null;
 const isXG=gid=>gBy(gid)?.type==='extra';
 const xGids=s=>stuGroups(s).filter(g=>g!==s.groupId&&isXG(g));
 const memOf=(s,gid)=>gBy(s.groupId)?(s.groupId===gid||(isXG(gid)&&stuGroups(s).includes(gid))):stuGroups(s).includes(gid);
@@ -1047,7 +1047,7 @@ function upsertLocal(col,id,o){PEND.set(col+'/'+id,{col,id,d:JSON.parse(JSON.str
 const attV=()=>{if(isStaff())return S.attendance;const ids=new Set(vis().map(l=>l.id));return S.attendance.filter(a=>ids.has(a.lessonId))};
 const myGids=s=>{const g=stuGroups(s);if(isStaff())return g;const mine=new Set(vis().map(l=>l.groupId));return g.filter(x=>mine.has(x))};
 const attOf=(lid,d)=>S.attendance.find(a=>a.id===lid+'_'+d);
-const jMiss=(l,a)=>{const m=a?.marks||{},sc=a?.scores||{},hk=a?.hwk||{},e=v=>v==null||v==='';let n=0;for(const s of inLesson(l)){const v=m[s.id];if(!v||((v==='p'||v==='l')&&(e(sc[s.id])||e(hk[s.id]))))n++}return n};const jFull=(l,a)=>inLesson(l).length>0&&!jMiss(l,a)&&!!String(a?.topic||'').trim()&&!!String(a?.hw||'').trim();
+const jMiss=(l,a)=>{const m=a?.marks||{},sc=a?.scores||{},hk=a?.hwk||{},e=v=>v==null||v==='';let n=0;for(const s of inLesson(l,jDt(a))){const v=m[s.id];if(!v||((v==='p'||v==='l')&&(e(sc[s.id])||e(hk[s.id]))))n++}return n};const jFull=(l,a)=>inLesson(l,jDt(a)).length>0&&!jMiss(l,a)&&!!String(a?.topic||'').trim()&&!!String(a?.hw||'').trim();
 
 function lessonOf(a){
   const l=lBy(a.lessonId),g=l&&gBy(l.groupId),has=Object.keys(a.marks||{}).length>0;
@@ -1092,10 +1092,10 @@ function paidLessons(m,T){
     if(!full||!fbOk){held.push({tid:L.tid,date:a.date,start:L.l.start,g:(L.g?.name||'—')+' · '+(L.l.subject||''),why:[!full&&'журнал толық толтырылмаған',!fbOk&&'ата-аналарға кері байланыс берілмеген'].filter(Boolean).join(', ')+(jWin(L.l,a.date)==='late'?' · мерзімі өтті':'')});continue}}
     const k=L.tid+'|'+a.date+'|'+L.l.start;
     const r=map[k]??={tid:L.tid,date:a.date,start:L.l.start,h:0,n:0,enr:0,groups:[],ind:true,sub:false};
-    r.h=Math.max(r.h,hoursOf(L.l));r.n+=Object.values(a.marks||{}).filter(v=>v==='p'||v==='l').length;r.enr+=inLesson(L.l).length;
+    r.h=Math.max(r.h,hoursOf(L.l));r.n+=Object.values(a.marks||{}).filter(v=>v==='p'||v==='l').length;r.enr+=inLesson(L.l,a.date).length;
     r.groups.push((L.g?.name||'—')+' · '+(L.l.subject||''));if(L.g?.type!=='individual')r.ind=false;if(L.status==='sub')r.sub=true;
   }
-  for(const d of S.daily||[]){if(!String(d.date).startsWith(m))continue;const A=fbObj(d.arrive),ST=fbObj(d.subT);for(const lid of Object.keys(fbObj(d.tst))){const l=lBy(lid);if(!l||l.teacherId!==d.teacherId)continue;const av=A[lid];if(av==='absent'||av==='stuoff')continue;const tid=av==='sub'?(ST[lid]||l.teacherId):l.teacherId;if(!tid)continue;const g=gBy(l.groupId),k=tid+'|'+d.date+'|'+l.start,enr=inLesson(l).length;
+  for(const d of S.daily||[]){if(!String(d.date).startsWith(m))continue;const A=fbObj(d.arrive),ST=fbObj(d.subT);for(const lid of Object.keys(fbObj(d.tst))){const l=lBy(lid);if(!l||l.teacherId!==d.teacherId)continue;const av=A[lid];if(av==='absent'||av==='stuoff')continue;const tid=av==='sub'?(ST[lid]||l.teacherId):l.teacherId;if(!tid)continue;const g=gBy(l.groupId),k=tid+'|'+d.date+'|'+l.start,enr=inLesson(l,d.date).length;
     const r=map[k]??={tid,date:d.date,start:l.start,h:0,n:0,enr:0,groups:[],ind:true,sub:false};r.h=Math.max(r.h,hoursOf(l));r.n+=enr;r.enr+=enr;r.groups.push((g?.name||'—')+' · '+(l.subject||'')+' · тест');if(g?.type!=='individual')r.ind=false;if(av==='sub')r.sub=true}}
   const list=Object.values(map).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   if(T)for(const r of list){const TT=T===true?tariff(r.tid):T;if(fixOn(TT,m)){r.rate=0;r.pay=0;r.how='тұрақты айлыққа кіреді'}else if(r.ind){r.rate=+TT.ind||0;r.pay=r.rate*r.groups.length;r.how='жеке сабақ, тұрақты тариф'}else{const n=TT.mode==='enrolled'?r.enr:r.n;r.rate=band(TT,n);r.pay=r.rate*r.h;r.how=`${n} оқушы × ${hrs(r.h)} × ${money(r.rate)}`}}
@@ -1298,7 +1298,7 @@ function soloCard(x,doc){const mk=doc?.marks?.[x.id],here=mk==='p'||mk==='l',sv=
   <div class="sorow"><span class="sol">Зачет <small>/${tm} · алынса ғана</small></span><input type="number" min="0" max="${tm}" step="any" inputmode="decimal" class="nin solt" data-tp="${esc(x.id)}" placeholder="/${tm}" value="${esc(tv??'')}" ${dis} aria-label="Зачет баллы"></div>`:''}
   ${ZON?`<div class="sorow"><span class="sol">Бонус <small>Z-Point</small></span><select class="jzb" data-zb="${esc(x.id)}" ${d2} aria-label="Оқушы бонус Z-Point" title="Бонус Z-Point">${['',1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${String((doc?.zb||{})[x.id]??'')===String(v)?'selected':''}>${v===''?'+Z':'+'+v+' Z'}</option>`).join('')}</select></div>`:''}<div class="sorow"><span class="sol">Коммент <small>ата-анаға кетеді</small></span><input type="text" class="nin solt jcm" data-note="${esc(x.id)}" value="${esc((doc?.notes||{})[x.id]||'')}" placeholder="Мысалы: Бөлшектерді жақсы меңгерді" maxlength="500" ${dis} autocomplete="off" aria-label="Коммент"></div></div>`}
 function attBody(l){
-  const g=gBy(l.groupId),doc=jDoc(l),marks=doc?.marks||{},list=inLesson(l),dirty=jDirty(l),solo=g?.type==='individual'&&list.length===1;
+  const g=gBy(l.groupId),doc=jDoc(l),marks=doc?.marks||{},list=inLesson(l,UI.attD),dirty=jDirty(l),solo=g?.type==='individual'&&list.length===1;
   const cnt=v=>list.filter(s=>marks[s.id]===v).length,un=list.length-cnt('p')-cnt('l')-cnt('a'),miss=jMiss(l,doc),dis=jro()?'disabled':'',hasT=!!String(doc?.testName||'').trim();
   const fld=(k,lab,ph,opt)=>`<label class="jfl"><span>${lab}${opt?' <em>міндетті емес</em>':''}</span><input class="nin" data-tf="${k}" placeholder="${ph}" value="${esc(doc?.[k]||'')}" ${dis} autocomplete="off"></label>`;
   const mxi=(k,lab,v,ph)=>`<label class="jmx"><span>${lab}</span><div><input type="number" min="1" max="1000" inputmode="numeric" class="nin" data-mx="${k}" value="${esc(v??'')}" placeholder="${ph}" ${dis}><small>баллдан</small></div></label>`;
@@ -1344,7 +1344,7 @@ function vAtt(){
   <p class="sumline" style="margin:-6px 0 14px">${DOWL[dw]}, ${esc(dLabel(UI.attD))} · ${dayL.length} сабақ${future?' · <span class="chip mid">Болашақ күн</span>':''}</p>`;
   if(!vis().length)return head+emptyBox('📘',isStaff()?'Кестеде сабақ жоқ':'Сізге әлі сабақ бекітілмеген',isStaff()?'Алдымен «Топтар» бөлімінде сабақ қосыңыз.':'Әкімшіге хабарлаңыз.');
   if(!dayL.length)return head+emptyBox('📘','Бұл күні сабақ жоқ','Басқа күнді таңдаңыз.');
-  const card=l=>{const g=gBy(l.groupId),doc=attOf(l.id,UI.attD),n=inLesson(l).length,mk=Object.keys(doc?.marks||{}).length,op=UI.attL===l.id,room=l.room||g?.room;
+  const card=l=>{const g=gBy(l.groupId),doc=attOf(l.id,UI.attD),n=inLesson(l,UI.attD).length,mk=Object.keys(doc?.marks||{}).length,op=UI.attL===l.id,room=l.room||g?.room;
     const off=isOff(l,UI.attD),st=off?offChip(l,UI.attD):jFull(l,doc)?'<span class="chip ok">✓ Журнал толтырылды</span>':'<span class="chip bad">✕ Журнал толтырылмады</span>';
     const fbc=(()=>{if(future||off)return '';const tm=x=>new Date(x).toTimeString().slice(0,5);if(doc?.sent)return `<span class="chip ok">✓ Кері байланыс · ${tm(doc.sent)}</span>`;const sp=jSplit(l),k=sp?sp.filter(([g])=>doc?.sentG?.[g]).length:0;if(k)return `<span class="chip mid">Кері байланыс ${k}/${sp.length} топ</span>`;const dr=(S.daily||[]).find(x=>x.id===(l.teacherId||'')+'_'+UI.attD);if(fbObj(dr?.feedback)[l.groupId]==='yes')return '<span class="chip ok">✓ Кері байланыс берілді</span>';return '<span class="chip bad">✕ Кері байланыс берілмеді</span>'})();
     return `<article class="jlc ${op?'open':''}" id="JL-${esc(l.id)}"><button type="button" class="jlh" data-act="jopen" data-id="${esc(l.id)}" aria-expanded="${op}"><span class="ltm"><b>${esc(l.start)}</b><span>${esc(l.end)}</span></span><span class="lg"><span class="lgn">${lgTxt(l)}</span><b class="lgs">${esc(l.subject)}<span class="tri" aria-hidden="true"></span></b><small>${isStaff()?esc(tName(l.teacherId)||'мұғалім белгіленбеген'):''}${room?`<span class="sep">|</span>${esc(room)}`:''}<span class="sep">|</span>${n} оқушы</small></span><span class="jst">${st}${fbc}</span></button>${isStaff()&&!future&&l.teacherId?jArr(l):''}${op&&isPause(l,UI.attD)?`<div class="jlb"><p class="note jpz">⏸ <b>Пауза.</b> Оқушы алдын ала ескертіп, сабаққа келмеді. Журнал толтыру мен кері байланыс беру қажет емес. Сабақ оқушының «Өтелетін сабақтар» тізіміне түсті.</p></div>`:op?`<div class="jlb">${jLock()?`<p class="note" style="margin:12px 0 4px">🔒 ${jWhy()}.</p>`:''}${attBody(l)}</div>`:''}</article>`};
@@ -1933,7 +1933,7 @@ function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.s
   if(P.length)L.push('',ru?'📊 Результаты:':'📊 Нәтижесі:',...P);
   if(a.hw&&here)L.push('━━━━━━━━━━━━',ru?`✍️ Домашнее задание: ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')} берілді.`);
   return L.join('\n')}
-function jSplit(l){if(isXG(l.groupId))return null;const by=new Map();for(const x of inLesson(l)){const g=gBy(x.groupId)?x.groupId:'_';if(!by.has(g))by.set(g,[]);by.get(g).push(x)}return by.size>1?[...by.entries()].sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:byName(gBy(a[0]),gBy(b[0]))):null}
+function jSplit(l){if(isXG(l.groupId))return null;const by=new Map();for(const x of inLesson(l,UI.attD)){const g=gBy(x.groupId)?x.groupId:'_';if(!by.has(g))by.set(g,[]);by.get(g).push(x)}return by.size>1?[...by.entries()].sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:byName(gBy(a[0]),gBy(b[0]))):null}
 function jCopyBtns(l,doc,pri){const sp=jSplit(l);if(!sp)return `<button type="button" class="btn${pri?' pri':''} jcopy" data-act="jshare" data-v="copy">Көшіру</button>`;return `<div class="jgcp"><small>Бұл сабақта ${sp.length} топтың оқушылары бар. Әр топтың ата-аналар чатына тек сол топтың балаларының нәтижесін көшіріңіз:</small>${sp.map(([g,a])=>{const ok=doc?.sentG?.[g];return `<button type="button" class="btn${ok?'':' pri'} jcopy" data-act="jshare" data-v="copy" data-g="${esc(g)}">${ok?'✓':'📋'} ${esc(g==='_'?'Топсыз':gBy(g)?.name||g)} · ${a.length} оқушы</button>`}).join('')}</div>`}
 /* Z-Point: ереже (директор белгілейді) және журналдағы көрініс */
 /* Z-Point жүйесі уақытша өшірулі: қайта қосу үшін ZON=true және zp_rules.enabled=true */
@@ -1945,7 +1945,7 @@ function zLesson(doc,sid){const r=zRules()||{},mk=doc?.marks?.[sid],here=mk==='p
   const zb=+(doc.zb?.[sid])||0;z+=Math.max(0,Math.min(zb,r.zbMax!=null?+r.zbMax:10));return Math.round(z)}
 function zBal(sid){if(!(sid in ZR.bal)&&!ZR.ask.has(sid)){ZR.ask.add(sid);clearTimeout(ZR.t);ZR.t=setTimeout(async()=>{const ids=[...ZR.ask].filter(x=>!(x in ZR.bal));if(!ids.length||!window.ZSB)return;const{data}=await window.ZSB.rpc('zp_balances',{p_sids:ids});for(const x of ids)ZR.bal[x]=data?.[x]??0;render()},250)}return ZR.bal[sid]}
 const zLine=(doc,sid,ru)=>{if(!ZON)return '';const z=zLesson(doc,sid);return z>0?`🪙 Z-Point: +${z}`:''};
-function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?UI.jd.o:attOf(l.id,d0))||{},ls=inLesson(l);if(gBy(l.groupId)?.type==='individual'&&ls.length===1)return {txt:soloMsg(ls[0],l,dc,isRuG(ls[0].groupId)),un:dc.marks?.[ls[0].id]?0:1}}const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},sc=doc.scores||{},hk=doc.hwk||{},ts=doc.test||{},list=sub||inLesson(l);
+function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?UI.jd.o:attOf(l.id,d0))||{},ls=inLesson(l,d0);if(gBy(l.groupId)?.type==='individual'&&ls.length===1)return {txt:soloMsg(ls[0],l,dc,isRuG(ls[0].groupId)),un:dc.marks?.[ls[0].id]?0:1}}const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},sc=doc.scores||{},hk=doc.hwk||{},ts=doc.test||{},list=sub||inLesson(l,d);
   const fn=x=>{const p=String(x.name||'').trim().split(/\s+/);return p.length>1?p[p.length-1]:p[0]},cnt={};for(const x of list){const k=fn(x);cnt[k]=(cnt[k]||0)+1}
   const nm=x=>x.name,here=x=>m[x.id]==='p'||m[x.id]==='l',has=(o,x)=>o[x.id]!=null&&o[x.id]!=='',A=list.filter(x=>m[x.id]==='a'),EX=list.filter(x=>m[x.id]==='e'),Lt=list.filter(x=>m[x.id]==='l'),desc=o=>(a,b)=>(+o[b.id]||0)-(+o[a.id]||0);
   const ru=isRuG(sg&&sg!=='_'?sg:l.groupId),jn=a=>a.length>1?a.slice(0,-1).join(', ')+(ru?' и ':' және ')+a[a.length-1]:a[0];
@@ -2060,7 +2060,7 @@ document.addEventListener('click',e=>{
   else if(['mark','score','all-p','lesson'].includes(a)&&jro()){toast(jLock()?jWhy():'Журналды тек мұғалім толтырады')}
   else if(a==='mark')upsertAtt(o=>{if(o.marks[id]===v)delete o.marks[id];else o.marks[id]=v;if(o.marks[id]!=='p'&&o.marks[id]!=='l'){delete o.scores[id];delete o.hwk[id]}});
   else if(a==='score')upsertAtt(o=>{if(+o.scores[id]===+v)delete o.scores[id];else o.scores[id]=+v});
-  else if(a==='all-p')upsertAtt(o=>{const l=lBy(o.lessonId);for(const s of (l?inLesson(l):inGroup(o.groupId)))if(!o.marks[s.id])o.marks[s.id]='p'});
+  else if(a==='all-p')upsertAtt(o=>{const l=lBy(o.lessonId);for(const s of (l?inLesson(l,jDt(o)):inGroup(o.groupId)))if(!o.marks[s.id])o.marks[s.id]='p'});
   else if(a==='lesson')upsertAtt(o=>{o.lesson=o.lesson?.status===v?null:{status:v,teacherId:v==='sub'?(o.lesson?.teacherId||''):''}},1);
   else if(a==='arr')upsertDaily(id,o=>{const l=b.dataset.g;if(o.arrive[l]===v)delete o.arrive[l];else o.arrive[l]=v;if(o.arrive[l]!=='late')delete o.lateMin[l];if(o.arrive[l]!=='sub')delete o.subT[l]});
   else if(a==='fb')upsertDaily(id,o=>{const g=b.dataset.g;if(o.feedback[g]===v)delete o.feedback[g];else o.feedback[g]=v});
