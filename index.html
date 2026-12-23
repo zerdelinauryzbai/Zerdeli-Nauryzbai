@@ -1056,8 +1056,8 @@ function lessonOf(a){
   const l=lBy(a.lessonId),g=l&&gBy(l.groupId),has=Object.keys(a.marks||{}).length>0;
   const dr=l&&S.daily.find(d=>d.id===l.teacherId+'_'+a.date),av=dr&&fbObj(dr.arrive)[l.id];
   let status,tid=l?.teacherId;
-  if(av==='ontime'||av==='late')status='held';else if(av==='absent')status='cancel';else if(av==='stuoff')status='moved';else if(av==='sub'){status='sub';tid=fbObj(dr.subT)[l.id]||l?.teacherId||''}
-  else if(a.lesson?.status){status=a.lesson.status;if(status==='sub')tid=a.lesson.teacherId||''}else status=has?'held':'none';
+  if(av==='ontime'||av==='late')status='held';else if(av==='absent')status='cancel';else if(av==='stuoff')status='moved';else if(av==='sub'){status='sub';tid=l?.teacherId||''}
+  else if(a.lesson?.status){status=a.lesson.status;if(status==='sub')tid=l?.teacherId||a.lesson.teacherId||''}else status=has?'held':'none';
   return{l,g,status,tid};
 }
 const counted=st=>st==='held'||st==='sub';
@@ -1098,7 +1098,7 @@ function paidLessons(m,T){
     r.h=Math.max(r.h,hoursOf(L.l));r.n+=Object.values(a.marks||{}).filter(v=>v==='p'||v==='l').length;r.enr+=inLesson(L.l,a.date).length;
     r.groups.push((L.g?.name||'—')+' · '+(L.l.subject||''));if(L.g?.type!=='individual')r.ind=false;if(L.status==='sub')r.sub=true;
   }
-  for(const d of S.daily||[]){if(!String(d.date).startsWith(m))continue;const A=fbObj(d.arrive),ST=fbObj(d.subT);for(const lid of Object.keys(fbObj(d.tst))){const l=lBy(lid);if(!l||l.teacherId!==d.teacherId)continue;const av=A[lid];if(av==='absent'||av==='stuoff')continue;const tid=av==='sub'?(ST[lid]||l.teacherId):l.teacherId;if(!tid)continue;const g=gBy(l.groupId),k=tid+'|'+d.date+'|'+l.start,enr=inLesson(l,d.date).length;
+  for(const d of S.daily||[]){if(!String(d.date).startsWith(m))continue;const A=fbObj(d.arrive),ST=fbObj(d.subT);for(const lid of Object.keys(fbObj(d.tst))){const l=lBy(lid);if(!l||l.teacherId!==d.teacherId)continue;const av=A[lid];if(av==='absent'||av==='stuoff')continue;const tid=l.teacherId;if(!tid)continue;const g=gBy(l.groupId),k=tid+'|'+d.date+'|'+l.start,enr=inLesson(l,d.date).length;
     const r=map[k]??={tid,date:d.date,start:l.start,h:0,n:0,enr:0,groups:[],ind:true,sub:false};r.h=Math.max(r.h,hoursOf(l));r.n+=enr;r.enr+=enr;r.groups.push((g?.name||'—')+' · '+(l.subject||'')+' · тест');if(g?.type!=='individual')r.ind=false;if(av==='sub')r.sub=true}}
   const list=Object.values(map).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   if(T)for(const r of list){const TT=T===true?tariff(r.tid):T;if(fixOn(TT,m)){r.rate=0;r.pay=0;r.how='тұрақты айлыққа кіреді'}else if(r.ind){r.rate=+TT.ind||0;r.pay=r.rate*r.groups.length;r.how='жеке сабақ, тұрақты тариф'}else{const n=TT.mode==='enrolled'?r.enr:r.n;r.rate=band(TT,n);r.pay=r.rate*r.h;r.how=`${n} оқушы × ${hrs(r.h)} × ${money(r.rate)}`}}
