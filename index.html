@@ -901,7 +901,7 @@ function finCalc(inc,exp){const P=(+inc||0)-(+exp||0),r=x=>Math.round(x);if(P<=0
 const FIN_ROWS=[['P','Таза пайда','жалпы кіріс − шығын',1],['D','Директор (10%)','таза пайданың 10%-ы'],['EA','Ерасыл ағайға','таза пайда − директор',2],['E','Ерасыл (10%)','«Ерасыл ағайға» сомасының 10%-ы'],['NA','Нұрсұлтан ағайға','«Ерасыл ағайға» − Ерасыл',2],['N','Нұрсұлтан ағай (5%)','«Нұрсұлтан ағайға» сомасының 5%-ы'],['S','Сетерқан ағай (10%)','«Нұрсұлтан ағайға» сомасының 10%-ы'],['A','Астанаға өткізу','«Нұрсұлтан ағайға» − Нұрсұлтан ағай − Сетерқан ағай',1]];
 const finLbl=m=>{const[y,mm]=m.split('-');return `${MON[+mm-1]} ${y}`};
 function vFin(){
-  if(role!=='director')return '<div class="bar"><h2>Айлық есеп</h2></div>';
+  if(role!=='director'||window.ADMF)return '<div class="bar"><h2>Айлық есеп</h2></div>';
   if(!S.privLoaded)return skel();
   const ms=FIN_SY(),has=m=>S.priv['fin-'+m],nf=n=>new Intl.NumberFormat('ru-RU').format(Math.round(+n||0)),pc=(a,b)=>b?(a/b*100).toFixed(1).replace('.',','):'0,0';
   const cur=UI.finM&&ms.includes(UI.finM)?UI.finM:(ms.find(m=>m===today().slice(0,7))||ms.filter(has).pop()||ms[0]);UI.finM=cur;
@@ -1424,8 +1424,8 @@ function vTeachers(){
 }
 function vMoney(){
   if(role!=='director')return '<div class="bar"><h2>Қаржы</h2></div>';
-  const tb=UI.mt==='pay'?'pay':'fin';
-  const seg=`<div class="seg mseg" role="tablist" aria-label="Қаржы бөлімдері">${[['fin','Айлық есеп'],['pay','Айлықтар']].map(([v,t])=>`<button type="button" role="tab" data-act="mt" data-v="${v}" class="${tb===v?'on':''}" aria-selected="${tb===v}">${t}</button>`).join('')}</div>`;
+  const tb=UI.mt==='pay'||window.ADMF?'pay':'fin';
+  const seg=`<div class="seg mseg" role="tablist" aria-label="Қаржы бөлімдері">${[...(window.ADMF?[]:[['fin','Айлық есеп']]),['pay','Айлықтар']].map(([v,t])=>`<button type="button" role="tab" data-act="mt" data-v="${v}" class="${tb===v?'on':''}" aria-selected="${tb===v}">${t}</button>`).join('')}</div>`;
   let inner;if(tb==='fin'){UI.inMoney=true;try{inner=vFin()}finally{UI.inMoney=false}}else{if(!S.privLoaded)inner=skel();else{UI.spOpen=true;inner=S.teachers.length?payAll():'<p class="empty">Мұғалім жоқ</p>'}}
   return `<div class="bar"><h2>Қаржы</h2></div><p class="sumline">🔒 Тек директор көреді</p>${seg}${inner}`}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=mt]');if(!b)return;UI.mt=b.dataset.v;render()});
