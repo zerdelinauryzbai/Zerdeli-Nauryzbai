@@ -278,21 +278,22 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   <label data-f="name" hidden>Аты-жөніңіз<input name="name" autocomplete="name" placeholder="Мысалы: Айғақ Серікқызы"></label>
   <label data-f="email">Email<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="atyniz@mail.kz"></label>
   <label data-f="pass">Құпиясөз<input name="pass" type="password" autocomplete="current-password" placeholder="кемінде 8 таңба"></label>
-  <div data-f="stu" hidden><p class="stuh">Zerdeli оқушыларына арналған жеке кабинет: сабақ кестесі, нәтижелерің және онлайн тапсырмалар</p><div class="tabs sm2" role="group" aria-label="Оқушы"><button type="button" data-s="in" class="on">Кіру</button><button type="button" data-s="up">Тіркелу</button></div>
-  <label>Аты-жөнің<input name="sname" autocomplete="off" placeholder="Мысалы: Жолшыбай Зере"></label>
-  <label>PIN-код (4–6 сан)<input name="spin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••"></label><p class="stun" data-f="stuhint"></p></div>
+  <div data-f="stu" hidden><p class="stuh">Zerdeli оқушыларына арналған жеке кабинет: сабақ кестесі, нәтижелерің және онлайн тапсырмалар</p>
+  <label>Аты-жөнің<input name="sname" autocomplete="off" autocapitalize="words" placeholder="Тегің мен атыңды жаза баста"></label><div class="sugg" role="listbox" aria-label="Табылған оқушылар"></div>
+  <label>Ата-анаңның телефон нөмірінің соңғы 4 саны<input name="spin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></label><p class="stun" data-f="stuhint">Бұл нөмір мектепке берілген ата-анаңның нөмірі</p></div>
   <div class="msg" role="status"></div><button class="go" type="submit">Кіру</button><button type="button" class="lk" data-a="forgot">Құпиясөзді ұмыттыңыз ба?</button></form>`;
   { const lg = document.querySelector('.logo svg'), el = box.querySelector('.aclogo'); if (lg && el) { const c = lg.cloneNode(true); c.setAttribute('fill', '#3f8f12'); c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.querySelector('title')?.remove(); el.appendChild(c); } else if (el) el.innerHTML = '<h1>Zerdeli</h1>'; }
   const mount = () => document.body.appendChild(box);
   document.body ? mount() : document.addEventListener('DOMContentLoaded', mount);
   const f = box.querySelector('form'), msg = box.querySelector('.msg'), go = box.querySelector('.go');
-  let mode = 'in', reqRole = 'teacher', smode = 'in';
+  let mode = 'in', reqRole = 'teacher', ssel = null;
+  const SONLY = /[?&]oqushy\b/.test(location.search) || location.hash === '#oqushy'; if (SONLY) box.classList.add('sonly');
   window.ZSB = sb;
   box.querySelector('.rp').onclick = e => { const b = e.target.closest('button'); if (!b) return; reqRole = b.dataset.r; box.querySelectorAll('.rp button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
   const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'msg ' + (ok ? 'ok' : 'err'); };
   const setMode = m => {
     mode = m;
-    box.querySelectorAll('.tabs:not(.rp):not(.sm2) button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    box.querySelectorAll('.tabs:not(.rp) button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     box.querySelector('.tabs').hidden = m === 'reset';
     const isS = m === 'stu'; box.querySelector('[data-f=stu]').hidden = !isS;
     if (isS) { box.querySelector('[data-f=email]').hidden = true; box.querySelector('[data-f=pass]').hidden = true; } else { box.querySelector('[data-f=pass]').hidden = false; }
@@ -303,12 +304,21 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
     box.querySelector('[data-f=pass]').firstChild.textContent = m === 'reset' ? 'Жаңа құпиясөз' : 'Құпиясөз';
     f.pass.autocomplete = m === 'in' ? 'current-password' : 'new-password';
     box.querySelector('[data-a=forgot]').hidden = m !== 'in';
-    go.textContent = m === 'in' ? 'Кіру' : m === 'up' ? 'Тіркелу' : m === 'stu' ? (smode === 'up' ? 'Тіркелу' : 'Кіру') : 'Құпиясөзді сақтау';
-    if (isS) { box.querySelector('[data-f=email]').hidden = true; box.querySelector('[data-a=forgot]').hidden = true; box.querySelector('[data-f=stuhint]').textContent = smode === 'up' ? 'Өзіңе 4–6 саннан тұратын PIN-код ойлап тап. Оны ешкімге айтпа, келесі жолы осы кодпен кіресің.' : 'PIN-кодты ұмытсаң, әкімшіге айт.'; }
+    go.textContent = m === 'in' ? 'Кіру' : m === 'up' ? 'Тіркелу' : m === 'stu' ? 'Кіру' : 'Құпиясөзді сақтау';
+    if (isS) { box.querySelector('[data-f=email]').hidden = true; box.querySelector('[data-a=forgot]').hidden = true; }
     say('');
   };
   box.querySelector('.tabs').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
-  box.querySelector('.sm2').onclick = e => { const b = e.target.closest('button'); if (!b) return; smode = b.dataset.s; box.querySelectorAll('.sm2 button').forEach(x => x.classList.toggle('on', x === b)); setMode('stu'); };
+  { const sg = box.querySelector('.sugg'); let tmr = 0, seq = 0;
+    const pick = x => { ssel = x; f.sname.value = x.name; sg.innerHTML = ''; f.spin.focus(); };
+    f.sname.addEventListener('input', () => { ssel = null; clearTimeout(tmr); const q = f.sname.value.trim();
+      if (q.replace(/\s/g, '').length < 3) { sg.innerHTML = ''; return; }
+      tmr = setTimeout(async () => { const my = ++seq; const { data } = await sb.rpc('online_suggest', { p_q: q }); if (my !== seq) return;
+        const L = data || []; sg.innerHTML = L.length ? L.map((x, k) => `<button type="button" role="option" data-k="${k}">${x.name.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}${x.grp ? ' <small>' + x.grp.replace(/[&<>"]/g, '') + '</small>' : ''}</button>`).join('') : '<p class="sgn">Табылмады. Тегің мен атыңды тексер.</p>';
+        sg.onclick = e => { const b = e.target.closest('button'); if (b) pick(L[+b.dataset.k]); };
+        if (L.length === 1 && L[0].name.toLowerCase().replace(/\s+/g, ' ') === q.toLowerCase().replace(/\s+/g, ' ')) pick(L[0]);
+      }, 250); });
+  }
   const ERR = m => /Invalid login/i.test(m) ? 'Email немесе құпиясөз қате' : /not confirmed/i.test(m) ? 'Email әлі расталмаған: поштаңыздағы хаттағы сілтемені басыңыз' : /already registered/i.test(m) ? 'Бұл email тіркелген. «Кіру» бетінен кіріңіз' : /at least|weak|short/i.test(m) ? 'Құпиясөз тым қысқа немесе әлсіз: кемінде 8 таңба' : /rate limit|too many/i.test(m) ? 'Тым көп әрекет. Бірнеше минуттан кейін қайталаңыз' : 'Қате: ' + m;
   box.querySelector('[data-a=forgot]').onclick = async () => {
     const email = f.email.value.trim(); if (!email) { say('Алдымен email-ді жазыңыз'); f.email.focus(); return; }
@@ -319,24 +329,18 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
     e.preventDefault(); say(''); go.disabled = true;
     if (mode === 'stu') {
       try {
-        const nm = f.sname.value.trim(), pin = f.spin.value.trim();
-        if (nm.split(/\s+/).length < 2) { say('Тегің мен атыңды толық жаз'); f.sname.focus(); return; }
-        if (!/^\d{4,6}$/.test(pin)) { say('PIN-код 4–6 саннан тұруы керек'); f.spin.focus(); return; }
-        const { data: r, error: e1 } = await sb.rpc('online_find2', { p_name: nm });
+        const code = f.spin.value.trim();
+        if (!ssel) { say('Аты-жөніңді жаза баста да, тізімнен өзіңді таңда'); f.sname.focus(); return; }
+        if (!/^\d{4}$/.test(code)) { say('Ата-анаңның телефон нөмірінің соңғы 4 санын жаз'); f.spin.focus(); return; }
+        const { data: r, error: e1 } = await sb.rpc('online_enter', { p_sid: ssel.sid, p_code: code });
         if (e1) { say('Қате: ' + e1.message); return; }
-        if (!r || !r.ok) { say(r?.why === 'many' ? 'Бұл атпен бірнеше оқушы бар. Әкімшіге айт.' : 'Мұндай оқушы табылмады. Тегің мен атыңды толық, дұрыс жаз (мысалы: Жолшыбай Зере).'); return; }
-        const pw = 'zR' + pin + '!' + r.sid;
-        if (smode === 'up') {
-          if (r.linked) { say('Сен бұрын тіркелгенсің. «Кіру» батырмасын басып, PIN-кодпен кір.'); return; }
-          const em = r.sid.toLowerCase().replace(/[^a-z0-9]/g, '') + '.' + Math.random().toString(36).slice(2, 8) + '@' + window.ZCFG.studentMailDomain;
-          const { error } = await sb.auth.signUp({ email: em, password: pw, options: { data: { role: 'student', sid: r.sid, name: nm } } });
-          if (error) { say(/тіркелген/.test(error.message) ? 'Сен бұрын тіркелгенсің' : 'Тіркелу мүмкін болмады: ' + error.message); return; }
-          const { error: e2 } = await sb.auth.signInWithPassword({ email: em, password: pw }); if (e2) say('Тіркелдің! Енді «Кіру» арқылы кір.', true);
-          return;
+        if (!r || !r.ok) { say(r?.why === 'locked' ? 'Тым көп қате әрекет. 15 минуттан кейін қайталап көр.' : r?.why === 'nophone' ? 'Мектепте ата-анаңның нөмірі жазылмаған. Әкімшіге айт.' : r?.why === 'bad' ? 'Сандар сәйкес келмеді.' + (r.left > 0 ? ' Тағы ' + r.left + ' рет көруге болады.' : '') : 'Оқушы табылмады. Әкімшіге айт.'); return; }
+        if (r.new) {
+          const { error } = await sb.auth.signUp({ email: r.login, password: r.pw, options: { data: { role: 'student', sid: ssel.sid, name: ssel.name, ticket: r.ticket } } });
+          if (error) { say('Кіру мүмкін болмады: ' + error.message); return; }
         }
-        if (!r.linked) { say('Сен әлі тіркелмегенсің. Алдымен «Тіркелу» батырмасын бас.'); return; }
-        const { error } = await sb.auth.signInWithPassword({ email: r.login, password: pw });
-        if (error) say(/Invalid login/i.test(error.message) ? 'PIN-код қате' : ERR(error.message));
+        const { error } = await sb.auth.signInWithPassword({ email: r.login, password: r.pw });
+        if (error) say(ERR(error.message));
       } finally { go.disabled = false; }
       return;
     }
@@ -395,7 +399,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
     if (ev === 'PASSWORD_RECOVERY') { box.hidden = false; setMode('reset'); return; }
     if (session && ev !== 'SIGNED_OUT' && mode !== 'reset') setTimeout(() => start(session), 0);
   });
-  sb.auth.getSession().then(({ data }) => { if (!data.session && mode !== 'reset') { box.hidden = false; setMode(mode); } });
+  sb.auth.getSession().then(({ data }) => { if (!data.session && mode !== 'reset') { box.hidden = false; setMode(SONLY ? 'stu' : mode); } });
 
   window.ZDB = { ready };
 })();
@@ -2834,7 +2838,7 @@ button.tgh{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;
 .jarr .jtst{height:34px!important;min-height:34px!important;padding:0 12px!important;border-radius:99px!important;font-size:13px!important;width:auto!important;flex:none;background:#eef0ec!important;color:#5f675c!important;border:0!important;margin-left:auto}.jarr .jtst.on{background:#e7effa!important;color:#2f6db5!important}
 .jbulk{flex-wrap:wrap!important;width:auto!important;max-width:calc(100vw - 24px)!important;row-gap:6px}.jbulk [data-v=test]{background:#e7effa!important;color:#2f6db5!important;border-color:#e7effa!important}
 .xp{position:relative}.xpng{position:absolute;top:14px;right:14px;height:32px;padding:0 12px;border:0;border-radius:99px;background:#eef3e8;color:#3f8f12;font:600 13px/1 inherit;cursor:pointer;z-index:1}.xp>h3{padding-right:90px}.xcap{font:600 13px/1.3 Inter,sans-serif;color:#7d867a;margin:0 0 8px}.xshot{box-shadow:none!important}
-.stuh{margin:0 0 10px;font-size:14px;color:#4f554b}.sm2{margin-bottom:10px}.stun{font-size:13px;color:#7d867a;margin:-4px 0 6px}
+.stuh{margin:0 0 10px;font-size:14px;color:#4f554b}#auth.sonly .ac .tabs:not(.rp){display:none!important}#auth .sugg{display:grid;gap:6px;margin:-4px 0 4px}#auth .sugg:empty{display:none}#auth .sugg button{text-align:left;border:1px solid #d9e6cf;background:#f4f9ef;border-radius:10px;padding:10px 12px;font:500 15px Inter,sans-serif;color:#1f2a1a;cursor:pointer}#auth .sugg button small{color:#7d867a;font-weight:400}#auth .sgn{margin:0;font-size:13px;color:#9b1c1c}.stun{font-size:13px;color:#7d867a;margin:-4px 0 6px}
 .onhero{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 20px;border-radius:20px;background:linear-gradient(135deg,#4a9a18,#6cb83a);color:#fff;margin:0 0 14px}.onhero h2{margin:2px 0 0;font-size:22px;color:#fff}.onhero small{opacity:.9}.onz{text-align:right}.onz b{display:block;font:700 26px/1.1 Rubik,sans-serif}.onz span{font-size:13px;opacity:.95}
 .ontab{margin:0 0 14px}.oncards{display:grid;gap:10px;margin:0 0 16px}.oncard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}.oncard.done{cursor:default}.oncard span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}.oncard small{color:var(--mut)}.onact{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.onrule{margin-top:4px}
 .onshop{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 16px}.onitem{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);text-align:center}.onitem.off{opacity:.55}.oni{font-size:38px;line-height:1}.onp{font-weight:700;color:#3f8f12}.onitem small{color:var(--mut)}.onitem .btn{width:100%}
