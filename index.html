@@ -1642,7 +1642,7 @@ function render0(){
   try{jdRestore();jdKeep()}catch(_){}
   document.body.dataset.role=role;
   const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=(window.ADMF&&role==='director'?'Әкімші':ROLEN[role])+(meT()?': '+meT().name:'');
-  $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`<option value="director">Директор</option><option value="admin">Әкімші</option>${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
+  $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`${window.ADMF?'<option value="director">Әкімші</option>':'<option value="director">Директор</option><option value="admin">Әкімші</option>'}${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
   renderNav(v);$('#more').hidden=true;
   if(booting||(loaded<COLS.length&&db)){if(!$('#view .sk'))$('#view').innerHTML=skel();return}
   if(document.activeElement?.closest?.('.tared,.apay,.jpv,.bct')&&document.activeElement.tagName!=='BUTTON')return;
@@ -1661,7 +1661,7 @@ function render0(){
   schedSync();
 }
 async function names(){const els=[...document.querySelectorAll('[data-uid]')];if(!els.length||!usr)return;try{const ps=await usr.profiles(els.map(e=>e.dataset.uid));for(const e of els){const n=ps[e.dataset.uid]?.name;if(n)e.textContent=n}}catch(e){}}
-document.addEventListener('change',e=>{if(e.target.id!=='roleSw'||realRole!=='director')return;const v=e.target.value;if(v.startsWith('t:')){role='teacher';asT=v.slice(2)}else{role=v;asT=''}NAVS.length=0;UI.attL='';UI.jo=new Set();if(location.hash!=='#today'&&location.hash!=='')location.hash='today';else render();window.scrollTo(0,0);toast(v.startsWith('t:')?'Мұғалім көзімен қарап тұрсыз':ROLEN[role]+' көзімен қарап тұрсыз')});
+document.addEventListener('change',e=>{if(e.target.id!=='roleSw'||realRole!=='director')return;const v=e.target.value;if(v.startsWith('t:')){role='teacher';asT=v.slice(2)}else{role=v;asT=''}NAVS.length=0;UI.attL='';UI.jo=new Set();if(location.hash!=='#today'&&location.hash!=='')location.hash='today';else render();window.scrollTo(0,0);toast(v.startsWith('t:')?'Мұғалім көзімен қарап тұрсыз':ROLEN[window.ADMF&&role==='director'?'admin':role]+' көзімен қарап тұрсыз')});
 const NAVS=[];let curSnap=null,navSkip=false,navBack=false;
 const snapUI=()=>{try{const o={};for(const k of Object.keys(UI)){if(k==='scrollTo')continue;o[k]=UI[k]}return structuredClone(o)}catch(e){return null}};
 function navPush(){if(curSnap){NAVS.push({...curSnap,y:window.scrollY});if(NAVS.length>60)NAVS.shift()}}
