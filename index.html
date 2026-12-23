@@ -65,7 +65,8 @@ window.ZCFG = {
   branch: 'Наурызбай филиалы',
   sbUrl:  'https://mkzjtbigzpnvzhfcrioq.supabase.co',
   sbKey:  'sb_publishable_B11h59pDXSBVF4QFEjpXVA_y0YUoAKN',
-  studentMailDomain: 'student.zerdeli.kz'   // оқушы аккаунттарының ішкі email домені (хат жіберілмейді)
+  studentMailDomain: 'student.zerdeli.kz',  // оқушы аккаунттарының ішкі email домені (хат жіберілмейді)
+  adminFull: true   // true: әкімші директордың барлық құқығымен басқарады (дерекқорда private.cfg admin_full да true болуы керек)
 };
 </script>
 <script>document.title=window.ZCFG.brand+' '+window.ZCFG.branch.replace(/\s*филиалы$/,'');</script>
@@ -1640,7 +1641,7 @@ function render0(){
   if(v==='attendance'&&render._pv!=='attendance'){UI.jv=UI.jvNext||'time';UI.jvNext=null}render._pv=v;
   try{jdRestore();jdKeep()}catch(_){}
   document.body.dataset.role=role;
-  const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=ROLEN[role]+(meT()?': '+meT().name:'');
+  const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=(window.ADMF&&role==='director'?'Әкімші':ROLEN[role])+(meT()?': '+meT().name:'');
   $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`<option value="director">Директор</option><option value="admin">Әкімші</option>${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
   renderNav(v);$('#more').hidden=true;
   if(booting||(loaded<COLS.length&&db)){if(!$('#view .sk'))$('#view').innerHTML=skel();return}
@@ -2147,7 +2148,7 @@ function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!f
 function vUsers(){
   if(!S.usersLoaded){loadUsers();return '<div class="bar"><h2>Пайдаланушылар</h2></div><div class="panel"><div class="skl"></div><div class="skl"></div><div class="skl"></div></div>'}
   const tOf=uid=>S.teachers.find(t=>t.userId===uid),ini=n=>esc(String(n||'?').trim().split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase());
-  const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · <span class="acc ok">мұғалім: ${esc(t.name)}</span>`:u.role==='teacher'?' · <span class="acc no">мұғалімге әлі байланбаған</span>':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':''}>${Object.entries(ROLEL).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
+  const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · <span class="acc ok">мұғалім: ${esc(t.name)}</span>`:u.role==='teacher'?' · <span class="acc no">мұғалімге әлі байланбаған</span>':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':window.ADMF&&u.role==='director'?'disabled title="Директордың рөлін өзгерту мүмкін емес"':''}>${Object.entries(ROLEL).filter(([v])=>!(window.ADMF&&v==='director'&&u.role!=='director')).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
   const rq=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin'),reqH=rq.length?`<section class="panel" style="margin-bottom:16px;border-color:var(--amb)"><h3>Әкімші болуды сұрағандар <span class="chip mid">${rq.length}</span></h3>${rq.map(u=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(u.name||'—')}</b><small>${esc(u.email||'')}</small></div><div class="acts"><button type="button" class="btn sm pri" data-act="ureq-ok" data-uid="${esc(u.user_id)}">✓ Растау</button><button type="button" class="btn sm" data-act="ureq-no" data-uid="${esc(u.user_id)}">Бас тарту</button></div></div>`).join('')}</section>`:'';
   return `<div class="bar"><h2>Пайдаланушылар <span class="cntb">${S.users.length}</span></h2><div class="f"><button type="button" class="btn sm" data-act="users-reload">↻ Жаңарту</button></div></div><p class="sumline" style="margin:-6px 0 16px">Сайтта тіркелгендердің бәрі. Рөлді тек директор өзгертеді: әкімші мен мұғалім өз рөлін де, басқалардың рөлін де өзгерте алмайды. Жаңа тіркелген адам алдымен «Мұғалім» болады.</p>${reqH}<div class="ulist">${rows||'<p class="empty">Әзірге ешкім тіркелмеген</p>'}</div>`;
 }
@@ -2670,7 +2671,7 @@ render();
 (async()=>{
   const Z=await window.ZDB.ready;db=Z.db;usr=Z.usr;booting=false;
   const own=!!(await usr?.isOwner()),ed=!!(await usr?.canEdit());myUid=(await usr?.id())||null;
-  role=own?'director':ed?'admin':(usr?.role==='curator'?'curator':usr?.role==='student'?'student':'teacher');realRole=role;
+  role=own?'director':ed?'admin':(usr?.role==='curator'?'curator':usr?.role==='student'?'student':'teacher');if(role==='admin'&&window.ZCFG.adminFull){role='director';window.ADMF=true}realRole=role;
   if(role==='student'){loaded=COLS.length;render();return}
   if(role==='teacher'&&(await usr?.can('data.write'))===false)ro=true;
   render();tgLoad();setInterval(tgLoad,120000);
