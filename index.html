@@ -375,7 +375,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   let started = false;
   async function loadMe(session) {
     for (let i = 0; i < 5; i++) {
-      const { data } = await sb.from('profiles').select('role,name,requested_role').eq('user_id', session.user.id).maybeSingle();
+      const { data } = await sb.from('profiles').select('role,name,requested_role,is_head').eq('user_id', session.user.id).maybeSingle();
       if (data) return data;
       await new Promise(r => setTimeout(r, 600));
     }
@@ -392,6 +392,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
       can: async () => true,
       name: me.name,
       reqRole: me.requested_role,
+      isHead: !!me.is_head,
       role: me.role,
       profiles: async uids => { const o = {}; if (!uids.length) return o; const { data } = await sb.from('profiles').select('user_id,name').in('user_id', [...new Set(uids)]); for (const r of data || []) o[r.user_id] = { name: r.name }; return o; }
     };
@@ -1000,7 +1001,7 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'mypay':return 'осы айдағы есеп';
   case 'archive':{const n=arcCount();return n?`${n} жазба сақтаулы`:'архив бос'}
   case 'online':return isStaff()?(ZON?'оқушылар · тапсырма · Z-Point · Z-Shop':'оқушылар · онлайн тапсырма'):'оқушылардың Online нәтижесі';
-   case 'money':return 'айлық есеп · айлықтар 🔒';
+   case 'money':return window.ADMF?'айлықтар 🔒':'айлық есеп · айлықтар 🔒';
    case 'fin':{const x=S.priv?.['fin-'+today().slice(0,7)];return x?.inc!=null?`осы ай · пайда ${money(finCalc(x.inc,x.exp).P)}`:'кіріс · шығын · пайда 🔒'}
   case 'bcast':return 'ата-аналарға Telegram хабарлама';
   case 'users':{if(!S.usersLoaded)return 'рөлдерді басқару';const n=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin').length;return n?`${n} сұрау күтуде`:`${S.users.length} адам · рөлдер`}
@@ -1646,8 +1647,8 @@ function render0(){
   if(v==='attendance'&&render._pv!=='attendance'){UI.jv=UI.jvNext||'time';UI.jvNext=null}render._pv=v;
   try{jdRestore();jdKeep()}catch(_){}
   document.body.dataset.role=role;
-  const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=(window.ADMF&&role==='director'?'Әкімші':ROLEN[role])+(meT()?': '+meT().name:'');
-  $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`${window.ADMF?'<option value="director">Әкімші</option>':'<option value="director">Директор</option><option value="admin">Әкімші</option>'}${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
+  const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=(window.ADMF&&role==='director'?'Завуч':ROLEN[role])+(meT()?': '+meT().name:'');
+  $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`${window.ADMF?'<option value="director">Завуч</option>':'<option value="director">Директор</option><option value="admin">Әкімші</option>'}${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
   renderNav(v);$('#more').hidden=true;
   if(booting||(loaded<COLS.length&&db)){if(!$('#view .sk'))$('#view').innerHTML=skel();return}
   if(document.activeElement?.closest?.('.tared,.apay,.jpv,.bct')&&document.activeElement.tagName!=='BUTTON')return;
@@ -1666,7 +1667,7 @@ function render0(){
   schedSync();
 }
 async function names(){const els=[...document.querySelectorAll('[data-uid]')];if(!els.length||!usr)return;try{const ps=await usr.profiles(els.map(e=>e.dataset.uid));for(const e of els){const n=ps[e.dataset.uid]?.name;if(n)e.textContent=n}}catch(e){}}
-document.addEventListener('change',e=>{if(e.target.id!=='roleSw'||realRole!=='director')return;const v=e.target.value;if(v.startsWith('t:')){role='teacher';asT=v.slice(2)}else{role=v;asT=''}NAVS.length=0;UI.attL='';UI.jo=new Set();if(location.hash!=='#today'&&location.hash!=='')location.hash='today';else render();window.scrollTo(0,0);toast(v.startsWith('t:')?'Мұғалім көзімен қарап тұрсыз':ROLEN[window.ADMF&&role==='director'?'admin':role]+' көзімен қарап тұрсыз')});
+document.addEventListener('change',e=>{if(e.target.id!=='roleSw'||realRole!=='director')return;const v=e.target.value;if(v.startsWith('t:')){role='teacher';asT=v.slice(2)}else{role=v;asT=''}NAVS.length=0;UI.attL='';UI.jo=new Set();if(location.hash!=='#today'&&location.hash!=='')location.hash='today';else render();window.scrollTo(0,0);toast(v.startsWith('t:')?'Мұғалім көзімен қарап тұрсыз':(window.ADMF&&role==='director'?'Завуч':ROLEN[role])+' көзімен қарап тұрсыз')});
 const NAVS=[];let curSnap=null,navSkip=false,navBack=false;
 const snapUI=()=>{try{const o={};for(const k of Object.keys(UI)){if(k==='scrollTo')continue;o[k]=UI[k]}return structuredClone(o)}catch(e){return null}};
 function navPush(){if(curSnap){NAVS.push({...curSnap,y:window.scrollY});if(NAVS.length>60)NAVS.shift()}}
@@ -2149,11 +2150,11 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=tren
 
 /* ---- пайдаланушылар мен рөлдер (тек директор) ---- */
 const ROLEL={teacher:'Мұғалім',admin:'Әкімші',director:'Директор'};
-function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!force)return;loadUsers.p=SB.from('profiles').select('user_id,name,email,role,requested_role,created_at').order('created_at').then(({data,error})=>{loadUsers.p=null;if(!error){S.users=data||[];S.usersLoaded=true;if(!dlg.open)render()}else toast('Тізім жүктелмеді')})}
+function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!force)return;loadUsers.p=SB.from('profiles').select('user_id,name,email,role,requested_role,created_at,is_head').order('created_at').then(({data,error})=>{loadUsers.p=null;if(!error){S.users=data||[];S.usersLoaded=true;if(!dlg.open)render()}else toast('Тізім жүктелмеді')})}
 function vUsers(){
   if(!S.usersLoaded){loadUsers();return '<div class="bar"><h2>Пайдаланушылар</h2></div><div class="panel"><div class="skl"></div><div class="skl"></div><div class="skl"></div></div>'}
   const tOf=uid=>S.teachers.find(t=>t.userId===uid),ini=n=>esc(String(n||'?').trim().split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase());
-  const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · <span class="acc ok">мұғалім: ${esc(t.name)}</span>`:u.role==='teacher'?' · <span class="acc no">мұғалімге әлі байланбаған</span>':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':window.ADMF&&u.role==='director'?'disabled title="Директордың рөлін өзгерту мүмкін емес"':''}>${Object.entries(ROLEL).filter(([v])=>!(window.ADMF&&v==='director'&&u.role!=='director')).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
+  const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${u.is_head&&u.role==='admin'?' <span class="chip blu">завуч</span>':''}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · <span class="acc ok">мұғалім: ${esc(t.name)}</span>`:u.role==='teacher'?' · <span class="acc no">мұғалімге әлі байланбаған</span>':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':window.ADMF&&u.role==='director'?'disabled title="Директордың рөлін өзгерту мүмкін емес"':''}>${Object.entries(ROLEL).filter(([v])=>!(window.ADMF&&v==='director'&&u.role!=='director')).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
   const rq=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin'),reqH=rq.length?`<section class="panel" style="margin-bottom:16px;border-color:var(--amb)"><h3>Әкімші болуды сұрағандар <span class="chip mid">${rq.length}</span></h3>${rq.map(u=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(u.name||'—')}</b><small>${esc(u.email||'')}</small></div><div class="acts"><button type="button" class="btn sm pri" data-act="ureq-ok" data-uid="${esc(u.user_id)}">✓ Растау</button><button type="button" class="btn sm" data-act="ureq-no" data-uid="${esc(u.user_id)}">Бас тарту</button></div></div>`).join('')}</section>`:'';
   return `<div class="bar"><h2>Пайдаланушылар <span class="cntb">${S.users.length}</span></h2><div class="f"><button type="button" class="btn sm" data-act="users-reload">↻ Жаңарту</button></div></div><p class="sumline" style="margin:-6px 0 16px">Сайтта тіркелгендердің бәрі. Рөлді тек директор өзгертеді: әкімші мен мұғалім өз рөлін де, басқалардың рөлін де өзгерте алмайды. Жаңа тіркелген адам алдымен «Мұғалім» болады.</p>${reqH}<div class="ulist">${rows||'<p class="empty">Әзірге ешкім тіркелмеген</p>'}</div>`;
 }
@@ -2176,7 +2177,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=utog
 const byUN=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'kk');
 function adminBlock(){if(!(realRole==='director'&&role==='director'))return '';if(!S.usersLoaded){loadUsers();return `<div class="ssw">${ssec('Әкімшілер','…')}<div class="skl"></div></div>`}
   const rq=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin').sort(byUN),ad=S.users.filter(u=>u.role==='admin').sort(byUN);
-  return `<div class="ssw">${ssec('Әкімшілер',ad.length)}${uReq('Әкімші болуды сұрағандар',rq)}${ad.length?`<div class="cards">${ad.map(u=>uCard(u,esc(u.email||''),`<div class="ainf"><div><span>Рөлі</span><b>Әкімші</b></div><div><span>Email</span><b>${esc(u.email||'—')}</b></div></div><p class="m" style="margin:0">Платформаның барлық бөлімін көреді және толтырады (айлық пен тарифтен басқа).</p>${profHtml(userProf(u.user_id))}${admPay(u.user_id)}<div class="tra"><button type="button" class="btn sm dng" data-act="adm-off" data-u="${esc(u.user_id)}">Әкімшіліктен алу</button></div>`)).join('')}</div>`:rq.length?'':'<p class="sumline" style="margin:0">Әзірге әкімші жоқ. Әкімші сайтта «Әкімші» рөлін таңдап тіркелсе, сұрауы осында шығады.</p>'}</div>`}
+  return `<div class="ssw">${ssec('Әкімшілер',ad.length)}${uReq('Әкімші болуды сұрағандар',rq)}${ad.length?`<div class="cards">${ad.map(u=>uCard(u,esc(u.email||''),`<div class="ainf"><div><span>Рөлі</span><b>${u.is_head?'Завуч':'Әкімші'}</b></div><div><span>Email</span><b>${esc(u.email||'—')}</b></div></div><p class="m" style="margin:0">${u.is_head?'Директормен бірдей басқарады («Айлық есептен» басқа).':'Кесте мен журналды басқарады, мұғалімнің келуін белгілейді.'}</p>${profHtml(userProf(u.user_id))}${admPay(u.user_id)}<div class="tra"><button type="button" class="btn sm dng" data-act="adm-off" data-u="${esc(u.user_id)}">Әкімшіліктен алу</button></div>`)).join('')}</div>`:rq.length?'':'<p class="sumline" style="margin:0">Әзірге әкімші жоқ. Әкімші сайтта «Әкімші» рөлін таңдап тіркелсе, сұрауы осында шығады.</p>'}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=adm-off]');if(!b||realRole!=='director')return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Растау: алу';return}
   const uid=b.dataset.u,u=S.users.find(x=>x.user_id===uid);b.disabled=true;const {data,error}=await SB.from('profiles').update({role:'teacher'}).eq('user_id',uid).select('role');
   if(error||!data?.length){b.disabled=false;toast('Сақталмады');return}if(u)u.role='teacher';toast(`${u?.name||''}: құқығы алынды`);render()});
@@ -2676,7 +2677,7 @@ render();
 (async()=>{
   const Z=await window.ZDB.ready;db=Z.db;usr=Z.usr;booting=false;
   const own=!!(await usr?.isOwner()),ed=!!(await usr?.canEdit());myUid=(await usr?.id())||null;
-  role=own?'director':ed?'admin':(usr?.role==='curator'?'curator':usr?.role==='student'?'student':'teacher');if(role==='admin'&&window.ZCFG.adminFull){role='director';window.ADMF=true}realRole=role;
+  role=own?'director':ed?'admin':(usr?.role==='curator'?'curator':usr?.role==='student'?'student':'teacher');if(role==='admin'&&window.ZCFG.adminFull&&usr?.isHead){role='director';window.ADMF=true}realRole=role;
   if(role==='student'){loaded=COLS.length;render();return}
   if(role==='teacher'&&(await usr?.can('data.write'))===false)ro=true;
   render();tgLoad();setInterval(tgLoad,120000);
