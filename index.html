@@ -192,6 +192,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   const SB_URL = window.ZCFG.sbUrl;
   const SB_KEY = window.ZCFG.sbKey; // жария кілт: браузерге арналған, ережелер базада
   const LERR = /error_code=otp_expired/.test(location.hash);
+  const RECOV = /type=recovery/.test(location.hash); // клиент хэшті тазаламай тұрып оқимыз
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
   window.SB = sb;
 
@@ -272,7 +273,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
 #auth .go{min-height:48px;border:0;border-radius:12px;background:#4a9a18;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer}#auth .go:disabled{opacity:.6}
 #auth .lk{background:none;border:0;padding:0;color:#3f8f12;font:500 14px Inter,sans-serif;cursor:pointer;justify-self:start;text-decoration:underline;text-underline-offset:3px}
 #auth .msg{padding:10px 12px;border-radius:10px;font-size:14px}#auth .msg.err{background:#fdecec;color:#9b1c1c}#auth .msg.ok{background:#e6f5dc;color:#2f6f0c}#auth .msg:empty{display:none}
-#auth .rp{grid-template-columns:1fr 1fr 1fr}.zlogout{margin-left:8px;border:0;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;font:600 13px Inter,sans-serif;padding:4px 12px;cursor:pointer;vertical-align:middle}.zlogout:hover{background:rgba(255,255,255,.35)}`;
+#auth .rp{grid-template-columns:1fr 1fr 1fr}#auth .tabs[hidden],#auth .lk[hidden]{display:none}.zlogout{margin-left:8px;border:0;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;font:600 13px Inter,sans-serif;padding:4px 12px;cursor:pointer;vertical-align:middle}.zlogout:hover{background:rgba(255,255,255,.35)}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'auth'; box.hidden = true;
   box.innerHTML = `<form class="ac" novalidate><div class="aclogo" role="img" aria-label="Zerdeli Education"></div><p class="sub">${window.ZCFG.city} ${window.ZCFG.branch}</p>
@@ -284,7 +285,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   <div data-f="stu" hidden><p class="stuh">Zerdeli оқушыларына арналған жеке кабинет: сабақ кестесі, нәтижелерің және онлайн тапсырмалар</p>
   <label>Аты-жөнің<input name="sname" autocomplete="off" autocapitalize="words" placeholder="Тегің мен атыңды жаза баста"></label><div class="sugg" role="listbox" aria-label="Табылған оқушылар"></div>
   <label>Ата-анаңның телефон нөмірінің соңғы 4 саны<input name="spin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••"></label><p class="stun" data-f="stuhint">Бұл нөмір мектепке берілген ата-анаңның нөмірі</p></div>
-  <div class="msg" role="status"></div><button class="go" type="submit">Кіру</button><button type="button" class="lk" data-a="forgot">Құпиясөзді ұмыттыңыз ба?</button></form>`;
+  <div class="msg" role="status"></div><button class="go" type="submit">Кіру</button><button type="button" class="lk" data-a="forgot">Құпиясөзді ұмыттыңыз ба?</button><button type="button" class="lk" data-a="cancel" hidden>Бас тарту</button></form>`;
   { const lg = document.querySelector('.logo svg'), el = box.querySelector('.aclogo'); if (lg && el) { const c = lg.cloneNode(true); c.setAttribute('fill', '#3f8f12'); c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.querySelector('title')?.remove(); el.appendChild(c); } else if (el) el.innerHTML = '<h1>Zerdeli</h1>'; }
   const mount = () => document.body.appendChild(box);
   document.body ? mount() : document.addEventListener('DOMContentLoaded', mount);
@@ -395,9 +396,11 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
       profiles: async uids => { const o = {}; if (!uids.length) return o; const { data } = await sb.from('profiles').select('user_id,name').in('user_id', [...new Set(uids)]); for (const r of data || []) o[r.user_id] = { name: r.name }; return o; }
     };
     resolveReady({ db, usr });
-    const addBtn = () => { const d = document.querySelector('header .date'); if (!d || d.querySelector('.zlogout')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'zlogout'; b.textContent = 'Шығу'; b.title = me.name || ''; b.onclick = async () => { await sb.auth.signOut(); location.reload(); }; d.appendChild(b); };
+    const addBtn = () => { const d = document.querySelector('header .date'); if (!d || d.querySelector('.zlogout')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'zlogout'; b.textContent = 'Шығу'; b.title = me.name || ''; b.onclick = async () => { await sb.auth.signOut(); location.reload(); }; d.appendChild(b); if (me.role === 'student') return; const p = document.createElement('button'); p.type = 'button'; p.className = 'zlogout'; p.textContent = 'Құпиясөз'; p.title = 'Құпиясөзді ауыстыру'; p.onclick = () => { setMode('reset'); box.querySelector('[data-a=cancel]').hidden = false; box.hidden = false; f.pass.focus(); }; d.appendChild(p); };
     document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', addBtn) : addBtn();
   }
+  box.querySelector('[data-a=cancel]').onclick = e => { e.target.hidden = true; f.pass.value = ''; box.hidden = true; setMode('in'); };
+  if (RECOV) { box.hidden = false; setMode('reset'); }
   sb.auth.onAuthStateChange((ev, session) => {
     if (ev === 'PASSWORD_RECOVERY') { box.hidden = false; setMode('reset'); return; }
     if (session && ev !== 'SIGNED_OUT' && mode !== 'reset') setTimeout(() => start(session), 0);
