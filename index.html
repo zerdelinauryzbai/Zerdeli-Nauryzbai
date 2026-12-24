@@ -182,7 +182,6 @@ th{font-size:13px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 details.tch{border-top:1px solid var(--line)}details.tch summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;padding:14px 4px;align-items:center}
 details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n{font-family:Rubik;font-size:20px;white-space:nowrap}
 .trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 4px;font-size:14px;border-top:1px dashed var(--line)}.trow span:last-child{white-space:nowrap;text-align:right}
-.tar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:8px;align-items:end;margin-bottom:8px}
 </style>
 <main id="view"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
@@ -1105,7 +1104,7 @@ function paidLessons(m,T){
   for(const d of S.daily||[]){if(!String(d.date).startsWith(m))continue;const A=fbObj(d.arrive),ST=fbObj(d.subT);for(const lid of Object.keys(fbObj(d.tst))){const l=lBy(lid);if(!l||l.teacherId!==d.teacherId)continue;const av=A[lid];if(av==='absent'||av==='stuoff')continue;const tid=l.teacherId;if(!tid)continue;const g=gBy(l.groupId),k=tid+'|'+d.date+'|'+l.start,enr=inLesson(l,d.date).length;
     const r=map[k]??={tid,date:d.date,start:l.start,h:0,n:0,enr:0,groups:[],ind:true,sub:false,flat:[]};r.h=Math.max(r.h,hoursOf(l));r.n+=enr;r.enr+=enr;r.groups.push((g?.name||'—')+' · '+(l.subject||'')+' · тест');{const c=payCat(g,enr);if(c==='grp'){r.ind=false;if(GRPK.includes(g?.pay))r.kd=g.pay}else r.flat.push({c,enr,n:enr})}if(av==='sub')r.sub=true}}
   const list=Object.values(map).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
-  if(T)for(const r of list){const TT=T===true?tariff(r.tid):T;if(fixOn(TT,m)){r.rate=0;r.pay=0;r.how='тұрақты айлыққа кіреді'}else if(r.ind){r.rate=tv(TT,r.flat[0].c);r.pay=r.flat.reduce((a,f)=>a+flatPay(TT,f),0);r.how=r.flat.map(f=>f.c==='mini'?`мини-топ: ${TT.mode==='enrolled'?f.enr:f.n} оқушы × ${money(tv(TT,'mini'))}`:`${FLAT[f.c]} · ${money(tv(TT,f.c))}`).join(' + ')}else{const n=TT.mode==='enrolled'?r.enr:r.n,kd=r.kd||TT.kind||DEF_TAR.kind;if(kd==='stu'){r.rate=tv(TT,'stu');r.pay=r.rate*n*r.h;r.how=`${n} оқушы × ${hrs(r.h)} × ${money(r.rate)}`}else if(kd==='hour'){r.rate=tv(TT,'hour');r.pay=r.rate*r.h;r.how=`${hrs(r.h)} × ${money(r.rate)}`}else{r.rate=band(TT,n);r.pay=r.rate*r.h;r.how=`${n} оқушы: ${hrs(r.h)} × ${money(r.rate)}`}}}
+  if(T)for(const r of list){const TT=T===true?tariff(r.tid):T;if(fixOn(TT,m)){r.rate=0;r.pay=0;r.how='тұрақты айлыққа кіреді'}else if(r.ind){r.rate=tv(TT,r.flat[0].c);r.pay=r.flat.reduce((a,f)=>a+flatPay(TT,f),0);r.how=r.flat.map(f=>f.c==='mini'?`мини-топ: ${TT.mode==='enrolled'?f.enr:f.n} оқушы × ${money(tv(TT,'mini'))}`:`${FLAT[f.c]} · ${money(tv(TT,f.c))}`).join(' + ')}else{const n=TT.mode==='enrolled'?r.enr:r.n,kd=r.kd||TT.kind;if(kd!=='hour'){r.rate=tv(TT,'stu');r.pay=r.rate*n*r.h;r.how=`${n} оқушы × ${hrs(r.h)} × ${money(r.rate)}`}else{r.rate=tv(TT,'hour');r.pay=r.rate*r.h;r.how=`${hrs(r.h)} × ${money(r.rate)}`}}}
   held.sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
   return{list,noT,held};
 }
@@ -1117,18 +1116,18 @@ function clashes(dw){const m={};for(const l of lessonsOn(dw,true))if(l.teacherId
 function teachersOn(date){const dw=new Date(date+'T12:00').getDay(),m={};for(const l of lessonsOn(dw,true))if(l.teacherId)(m[l.teacherId]??=[]).push(l);return Object.entries(m).map(([tid,ls])=>({tid,ls})).sort((a,b)=>String(a.ls[0].start).localeCompare(String(b.ls[0].start))||byName(tBy(a.tid)||{},tBy(b.tid)||{}))}
 
 /* ---- salary (director only) ---- */
-const DEF_TAR={bands:[{min:1,max:5,rate:3000},{min:6,max:10,rate:4000},{min:11,max:null,rate:5000}],kind:'stu',stu:400,hour:4000,ind:3000,ind2:2500,mini:2000,mode:'present'};
+const DEF_TAR={kind:'stu',stu:400,hour:4000,ind:3000,ind2:2500,mini:2000,mode:'present'};
 const tv=(T,k)=>+(T?.[k]??DEF_TAR[k])||0;
 const payCat=(g,enr)=>['mini','ind','ind2'].includes(g?.pay)?g.pay:GRPK.includes(g?.pay)?'grp':g?.type==='individual'?(enr>1?'mini':'ind'):'grp';
 const flatPay=(T,f)=>tv(T,f.c)*(f.c==='mini'?(T.mode==='enrolled'?f.enr:f.n):1);
-const G_TAR=()=>[['stu',`Әр оқушыға ${money(DEF_TAR.stu)} / сағат`],['hour',`Бір сағатқа ${money(DEF_TAR.hour)}`],['ind',`Жеке сабақ ${money(DEF_TAR.ind)}`],['ind2',`Жеке сабақ ${money(DEF_TAR.ind2)}`],['mini',`Мини-топ, әр оқушыға ${money(DEF_TAR.mini)}`],['bands','Оқушы санына қарай']];
+const G_TAR=()=>[['stu',`Әр оқушыға ${money(DEF_TAR.stu)} / сағат`],['hour',`Бір сағатқа ${money(DEF_TAR.hour)}`],['ind',`Жеке сабақ ${money(DEF_TAR.ind)}`],['ind2',`Жеке сабақ ${money(DEF_TAR.ind2)}`],['mini',`Мини-топ, әр оқушыға ${money(DEF_TAR.mini)}`]];
 const gTarName=g=>(G_TAR().find(x=>x[0]===g?.pay)||[])[1]||'';
-const GRPK=['stu','hour','bands'];
+const GRPK=['stu','hour'];
 const FLAT={ind:'жеке сабақ',ind2:'жеке сабақ (2-баға)',mini:'мини-топ'};
 const tariff=tid=>(tid&&S.priv['tariff-'+tid])||S.priv.tariff||DEF_TAR;
 const admList=()=>(S.users||[]).filter(u=>u.role==='admin').map(u=>({id:u.user_id,name:u.name||u.email||'Әкімші'}));
 const fixOn=(T,m)=>+T?.fixed>0&&(!T.fixedFrom||m>=T.fixedFrom);
-function band(T,n){const b=(T.bands||[]).slice().sort((a,b)=>a.min-b.min).find(b=>n>=b.min&&(b.max==null||b.max===''||n<=b.max));return b?+b.rate||0:0}
+
 /* тұрақты айлық, сабаққа бөлінген: айлық сол айдағы кесте бойынша сабақтарға тең бөлінеді; орындалмаған сабақтың үлесі төленбейді («Пауза» ұсталмайды) */
 function splitFix(tid,m,full,list){
   const [y,mo]=m.split('-').map(Number),days=new Date(y,mo,0).getDate(),ok=new Set(list.filter(r=>r.tid===tid).map(r=>r.date+'|'+r.start)),slots=new Map(),now=today();
@@ -1395,11 +1394,10 @@ function tSalBlock(t){
   <label style="display:flex;gap:10px;align-items:center;margin-top:10px"><input class="tSplit" type="checkbox" style="width:22px;height:22px;flex:none" ${own&&T.split?'checked':''}> Сабаққа бөлу: келмесе, үлесі ұсталады</label>
   <p class="sumline" style="margin:6px 0 0">Белгі қойылса, сома айдағы сабақ санына бөлініп, орындалған сабақ үшін ғана қосылады. Белгісіз болса, толық төленеді, сабақтар бөлек төленбейді. Бонус пен ұстау бұрынғыдай қосылады. ${own&&+T.fixed>0&&T.fixedFrom?`${esc(mLabel(T.fixedFrom))} айынан бастап.`:''}</p></div>
   <div class="ptar" ${fm==='fix'?'hidden':''}>`})()}
-  <label style="margin:8px 0 10px">Топтық сабақ тарифі<select class="tKind">${[['stu','Әр оқушы үшін (сағатына)'],['hour','Бір сағатқа'],['bands','Оқушы санына қарай']].map(([v,x])=>`<option value="${v}" ${(T.kind||DEF_TAR.kind)===v?'selected':''}>${x}</option>`).join('')}</select></label>
-  <div data-kind="stu" ${(T.kind||DEF_TAR.kind)==='stu'?'':'hidden'}><label>1 оқушыға, 1 сағатқа, ₸<input class="tStu" type="number" min="0" step="100" inputmode="numeric" value="${tv(T,'stu')}"></label></div>
+  <label style="margin:8px 0 10px">Топтық сабақ тарифі<select class="tKind">${[['stu','Әр оқушы үшін (сағатына)'],['hour','Бір сағатқа']].map(([v,x])=>`<option value="${v}" ${(T.kind==='hour'?'hour':'stu')===v?'selected':''}>${x}</option>`).join('')}</select></label>
+  <div data-kind="stu" ${T.kind!=='hour'?'':'hidden'}><label>1 оқушыға, 1 сағатқа, ₸<input class="tStu" type="number" min="0" step="100" inputmode="numeric" value="${tv(T,'stu')}"></label></div>
   <div data-kind="hour" ${T.kind==='hour'?'':'hidden'}><label>1 сағатқа, ₸<input class="tHour" type="number" min="0" step="100" inputmode="numeric" value="${tv(T,'hour')}"></label></div>
-  <div data-kind="bands" ${T.kind==='bands'?'':'hidden'}><div class="bands">${(T.bands||[]).map(b=>bandRow(b)).join('')}</div>
-  <button class="btn sm" data-act="add-band" style="margin-bottom:12px">+ Жол қосу</button></div>
+
   <label style="margin-top:10px">Оқушы саны қалай есептеледі<select class="tMode"><option value="present" ${T.mode!=='enrolled'?'selected':''}>Сабаққа келгендер (келді + кешікті)</option><option value="enrolled" ${T.mode==='enrolled'?'selected':''}>Топтағы барлық оқушы</option></select></label>
   <label style="margin-top:10px">Жеке сабақ, 1 сабаққа, ₸<input class="tInd" type="number" min="0" step="100" inputmode="numeric" value="${tv(T,'ind')}"></label>
   <label style="margin-top:10px">Жеке сабақ 2-баға, 1 сабаққа, ₸<input class="tInd2" type="number" min="0" step="100" inputmode="numeric" value="${tv(T,'ind2')}"></label>
@@ -1546,24 +1544,6 @@ function indivFormOld(){
   o=>{const r=()=>Math.random().toString(36).slice(2,10),gid='ig'+r(),lid='il'+r(),sid='is'+r();
     save('groups',gid,{name:`Жеке · ${o.name}${o.cls?` (${o.cls}-сынып)`:''}`,type:'individual'}).then(()=>save('lessons',lid,{groupId:gid,subject:o.subject,teacherId:o.teacherId,days:o.days,start:o.start,end:o.end,room:o.room})).then(()=>save('students',sid,{name:o.name,phone:o.phone,groupId:gid,lessons:[],joined:today(),status:'active'})).then(()=>toast('Жеке сабақ қосылды'))},null,o=>lessonClash({...o,groupId:''},null));
 }
-function vSalary(){
-  const T=tariff(),{rows,noT}=salary(UI.salM),tot=rows.reduce((a,r)=>a+r.sum,0);
-  return `<div class="bar"><h2>Мұғалімдер айлығы</h2><div class="f"><input id="salM" type="month" value="${esc(UI.salM)}" style="width:180px"><button class="btn" data-act="adj">+ Бонус / ұстау</button></div></div>
-  <p class="sumline">🔒 Бұл бет пен тарифтер тек директорға көрінеді. Әр мұғалім өз айлығын ғана көреді («Айлығым» бетінде) — аккаунты байланған мұғалімдерге ағымдағы және өткен ай автоматты түрде жіберіледі.</p>
-  ${S.priv.tariff?'':'<p class="note">Тариф әлі сақталмаған — төмендегі сандар үлгі. Өз тарифіңізді енгізіп, «Тарифті сақтау» басыңыз.</p>'}
-  ${noT.length?`<p class="note">Бұл айда мұғалімі белгіленбеген ${noT.length} сабақ өткен — олар айлыққа кірмеді.</p>`:''}
-  <div class="cols">
-  <section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3>${esc(mLabel(UI.salM))}</h3><b style="font:600 24px Rubik;white-space:nowrap">${money(tot)}</b></div>
-  ${rows.length?rows.map(r=>{const dc=discipline(r.tid,UI.salM);return `<details class="tch"><summary><span><b>${esc(tName(r.tid)||'—')}</b><br><small style="color:var(--mut)">${r.adj.some(x=>x.fixed)?'тұрақты айлық · ':''}${r.items.length} сабақ · ${hrs(r.hours)}${dc.late?` · кешікті ${dc.late} (${dc.lateMin} мин)`:''}${dc.absent?` · келмеді ${dc.absent}`:''}${dc.noFb?` · кері байланыс берілмеген ${dc.noFb} рет`:''}</small></span><span></span><b class="n">${money(r.sum)}</b></summary>
-  ${r.items.map(i=>`<div class="trow"><span>${esc(dLabel(i.date))}, ${esc(i.start)} · ${i.groups.map(esc).join(' + ')}${i.groups.length>1?' (біріккен)':''}${i.sub?' (ауыстыру)':''}<br><small style="color:var(--mut)">${esc(i.how)}</small></span><span>${money(i.pay)}</span></div>`).join('')}
-  ${r.adj.map(x=>`<div class="trow"><span>${x.fixed?'':+x.amount<0?'Ұстау: ':'Бонус: '}${esc(x.note)} ${x.fixed?'':`<button class="btn sm dng" data-act="del-adj" data-id="${esc(x.id)}">Өшіру</button>`}</span><span style="color:${+x.amount<0?'var(--red)':'var(--ok)'}">${money(x.amount)}</span></div>`).join('')}</details>`}).join(''):'<p class="empty">Бұл айда өткізілген сабақ жоқ</p>'}</section>
-  <section class="panel"><h3>Тариф</h3><p class="sumline" style="margin:0 0 12px">Топтық сабақ: оқушы санына қарай сағаттық тариф × сабақ ұзақтығы.</p>
-  <div id="bands">${(T.bands||[]).map(b=>bandRow(b)).join('')}</div>
-  <button class="btn sm" data-act="add-band" style="margin-bottom:14px">+ Жол қосу</button>
-  <label>Оқушы саны қалай есептеледі<select id="tMode"><option value="present" ${T.mode!=='enrolled'?'selected':''}>Сабаққа келгендер (келді + кешікті)</option><option value="enrolled" ${T.mode==='enrolled'?'selected':''}>Топтағы барлық оқушы</option></select></label>
-  <label style="margin-top:12px">Жеке сабақ, 1 сабаққа, ₸<input id="tInd" type="number" min="0" step="500" inputmode="numeric" value="${esc(T.ind)}"></label>
-  <button class="btn pri" data-act="save-tar" style="margin-top:14px;width:100%">Тарифті сақтау</button></section></div>`;
-}
 function payBlock(m,p){return `<section class="panel" style="margin-bottom:20px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px"><h3>${esc(mLabel(m))}</h3><b style="font:600 28px Rubik;white-space:nowrap">${money(p.sum)}</b></div><p class="sumline" style="margin:0 0 8px">${p.items.length} сабақ · ${hrs(p.hours)}</p>${p.items.map(i=>`<div class="trow"><span>${esc(dLabel(i.date))}, ${esc(i.start)} · ${(i.groups||[]).map(esc).join(' + ')}${i.sub?' (ауыстыру)':''}<br><small style="color:var(--mut)">${esc(i.how)}</small></span><span>${money(i.pay)}</span></div>`).join('')}${(p.adj||[]).map(x=>`<div class="trow"><span>${x.fixed?'':+x.amount<0?'Ұстау: ':'Бонус: '}${esc(x.note)}</span><span style="color:${+x.amount<0?'var(--red)':'var(--ok)'}">${money(x.amount)}</span></div>`).join('')}${!p.items.length&&!(p.adj||[]).length?'<p class="empty">Бұл айда есептелген сабақ жоқ</p>':''}${(p.held||[]).length?`<details class="tbd" style="margin-top:8px"><summary>⏳ Есептелмеген сабақтар <span>${p.held.length}</span></summary><p class="m" style="margin:6px 0">Журнал толық толтырылып, ата-аналарға кері байланыс сабақ өткен күні түнгі 00:00-ге дейін берілсе, сабақ айлыққа өздігінен қосылады. Мерзімі өткен сабақ есептелмейді.</p>${p.held.map(h=>`<div class="trow"><span>${esc(dLabel(h.date))}, ${esc(h.start)} · ${esc(h.g)}<br><small style="color:var(--red)">${esc(h.why)}</small></span><span>—</span></div>`).join('')}</details>`:''}</section>`}
 function vMyPay(){
   if(!meT())return vClaim();
@@ -1575,11 +1555,11 @@ function vMyPay(){
   return `<div class="bar"><h2>Менің айлығым</h2></div><p class="sumline">🔒 Бұл бетті тек сіз көресіз. Соңғы жаңарту: ${esc(dLabel(String(P.updated||'').slice(0,10)))}. Айлық директор бекіткен тариф бойынша есептеледі.</p>${tarBlock(P.tariff)}${ms.map(m=>payBlock(m,P.months[m])).join('')}`;
 }
 /* мұғалімнің өз тарифі: тек көреді, өзгерте алмайды (тарифті директор ғана өзгертеді) */
-function tarPub(tid){const T=tariff(tid),own=S.priv['tariff-'+tid]||{};return {bands:(T.bands||[]).map(b=>({min:+b.min,max:b.max==null||b.max===''?null:+b.max,rate:+b.rate||0})),kind:T.kind||DEF_TAR.kind,stu:tv(T,'stu'),hour:tv(T,'hour'),ind:tv(T,'ind'),ind2:tv(T,'ind2'),mini:tv(T,'mini'),mode:T.mode==='enrolled'?'enrolled':'present',...(+own.fixed>0?{fixed:+own.fixed,split:!!own.split,fixedFrom:own.fixedFrom||null}:{})}}
-function tarBlock(T){if(!T)return '';const bs=(T.bands||[]).slice().sort((a,b)=>a.min-b.min),fx=+T.fixed>0&&(!T.fixedFrom||today().slice(0,7)>=T.fixedFrom);
+function tarPub(tid){const T=tariff(tid),own=S.priv['tariff-'+tid]||{};return {kind:T.kind==='hour'?'hour':'stu',stu:tv(T,'stu'),hour:tv(T,'hour'),ind:tv(T,'ind'),ind2:tv(T,'ind2'),mini:tv(T,'mini'),mode:T.mode==='enrolled'?'enrolled':'present',...(+own.fixed>0?{fixed:+own.fixed,split:!!own.split,fixedFrom:own.fixedFrom||null}:{})}}
+function tarBlock(T){if(!T)return '';const fx=+T.fixed>0&&(!T.fixedFrom||today().slice(0,7)>=T.fixedFrom);
   return `<section class="panel" style="margin-bottom:20px"><h3>Менің тарифім</h3><p class="sumline" style="margin:0 0 10px">🔒 Тарифті тек директор өзгерте алады.</p>
   ${+T.fixed>0?`<div class="trow"><span>Тұрақты айлық${T.split?' (сабаққа бөлінеді)':''}${T.fixedFrom?` · ${esc(mLabel(T.fixedFrom))} айынан бастап`:''}</span><span>${money(T.fixed)}</span></div>`:''}
-  ${fx?'':`${(T.kind||'bands')==='stu'?`<div class="trow"><span>Топтық сабақ · 1 оқушыға, 1 сағатқа</span><span>${money(T.stu)}</span></div>`:T.kind==='hour'?`<div class="trow"><span>Топтық сабақ · 1 сағатқа</span><span>${money(T.hour)}</span></div>`:bs.map(b=>`<div class="trow"><span>Топтық сабақ, ${b.min}${b.max==null?'+':'–'+b.max} оқушы · 1 сағатқа</span><span>${money(b.rate)}</span></div>`).join('')}
+  ${fx?'':`<div class="trow"><span>Топтық сабақ · ${T.kind==='hour'?'1 сағатқа':'1 оқушыға, 1 сағатқа'}</span><span>${money(T.kind==='hour'?T.hour:T.stu??DEF_TAR.stu)}</span></div>
   ${[['ind','Жеке сабақ'],['ind2','Жеке сабақ, 2-баға'],['mini','Мини-топ']].filter(([k])=>T[k]!=null).map(([k,x])=>`<div class="trow"><span>${x} · ${k==='mini'?'1 оқушыға, ':''}1 сабаққа</span><span>${money(T[k])}</span></div>`).join('')}
   <p class="sumline" style="margin:10px 0 0">Топтағы оқушы саны ${T.mode==='enrolled'?'топқа жазылған барлық оқушы':'сабаққа келгендер (келді + кешікті)'} бойынша есептеледі.</p>`}</section>`}
 /* director: publish each linked teacher's own salary to pay/<their id>, readable only by them */
@@ -1654,8 +1634,7 @@ function drawCharts(){const B=UI.stuB;if(!B)return;for(const s of document.query
   if(!B.some(b=>b[k]!=null))o+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mut)">Әзірге дерек жоқ</text>`;
   s.innerHTML=o}}
 if(window.ResizeObserver){const chartRO=new ResizeObserver(()=>drawCharts());chartRO.observe(document.body)}
-const bandRow=b=>`<div class="tar"><label>Оқушы, бастап<input type="number" min="1" class="bmin" value="${esc(b.min??'')}"></label><label>дейін<input type="number" min="1" class="bmax" placeholder="∞" value="${esc(b.max??'')}"></label><label>₸ / сағат<input type="number" min="0" step="500" class="brate" value="${esc(b.rate??'')}"></label><button class="btn sm dng" data-act="del-band" aria-label="Жолды өшіру">×</button></div>`;
-const VIEWS={online:vOnline,money:vMoney,archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,salary:vSalary,users:vUsers};
+const VIEWS={online:vOnline,money:vMoney,archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,users:vUsers};
 function pinHdr(){const hd=$('header.top'),nv=$('#nav');if(!hd)return;const nh=nv&&nv.innerHTML.trim()?nv.offsetHeight+parseFloat(getComputedStyle(nv).marginTop||0):0;
   hd.style.setProperty('--stk',nh?(-(hd.offsetHeight-nh-10))+'px':(-hd.offsetHeight)+'px');document.documentElement.style.setProperty('--hvis',(nh?nh+10:0)+'px');hd.classList.toggle('pinned',!!nh&&window.scrollY>hd.offsetHeight-nh-2)}
 addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&nv.innerHTML.trim())hd.classList.toggle('pinned',window.scrollY>hd.offsetHeight-nv.offsetHeight-16)},{passive:true});
@@ -2105,11 +2084,9 @@ document.addEventListener('click',e=>{
   else if(a==='unlink'){const t=tBy(id);if(b.dataset.c)save('teachers',t.id,tDoc({...t,userId:''}));else{b.dataset.c=1;b.textContent='Растау: ажырату'}}
   else if(a==='adj')adjForm(id);
   else if(a==='del-adj'){const k='adj-'+UI.salM,items=(S.priv[k]?.items||[]).filter(x=>x.id!==id);S.priv[k]={items};render();privSave(k,{items})}
-  else if(a==='add-band'){(b.closest('.tared')?.querySelector('.bands')||$('#bands')).insertAdjacentHTML('beforeend',bandRow({}))}
-  else if(a==='del-band'){b.closest('.tar').remove()}
   else if(a==='pmode'){const box=b.closest('.tared'),f=b.dataset.v==='fix';(UI.pm??={})[id]=b.dataset.v;box.querySelectorAll('.pmode button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});box.querySelector('.pfix').hidden=!f;box.querySelector('.ptar').hidden=f}
-  else if(a==='save-tar'){const box=b.closest('.tared');const bands=[...box.querySelectorAll('.tar')].map(r=>({min:+r.querySelector('.bmin').value||1,max:r.querySelector('.bmax').value===''?null:+r.querySelector('.bmax').value,rate:+r.querySelector('.brate').value||0})).sort((x,y)=>x.min-y.min);
-    const fm=box.querySelector('.pmode .on')?.dataset.v,fx=fm==='fix'?Math.max(0,+box.querySelector('.tFix')?.value||0):0;if(fm==='fix'&&!fx){toast('Айлық сомасын жазыңыз');box.querySelector('.tFix')?.focus();return}if(UI.pm)delete UI.pm[id];const old=S.priv['tariff-'+id]||{},V=c=>Math.max(0,+box.querySelector(c).value||0),T={bands,kind:box.querySelector('.tKind').value,stu:V('.tStu'),hour:V('.tHour'),ind:V('.tInd'),ind2:V('.tInd2'),mini:V('.tMini'),mode:box.querySelector('.tMode').value,fixed:fx,split:fx?!!box.querySelector('.tSplit')?.checked:false,fixedFrom:fx?(+old.fixed>0&&old.fixedFrom?old.fixedFrom:UI.salM):null},k='tariff-'+id;S.priv[k]=T;privSave(k,T);document.activeElement?.blur();render()}
+  else if(a==='save-tar'){const box=b.closest('.tared');
+    const fm=box.querySelector('.pmode .on')?.dataset.v,fx=fm==='fix'?Math.max(0,+box.querySelector('.tFix')?.value||0):0;if(fm==='fix'&&!fx){toast('Айлық сомасын жазыңыз');box.querySelector('.tFix')?.focus();return}if(UI.pm)delete UI.pm[id];const old=S.priv['tariff-'+id]||{},V=c=>Math.max(0,+box.querySelector(c).value||0),T={kind:box.querySelector('.tKind').value,stu:V('.tStu'),hour:V('.tHour'),ind:V('.tInd'),ind2:V('.tInd2'),mini:V('.tMini'),mode:box.querySelector('.tMode').value,fixed:fx,split:fx?!!box.querySelector('.tSplit')?.checked:false,fixedFrom:fx?(+old.fixed>0&&old.fixedFrom?old.fixedFrom:UI.salM):null},k='tariff-'+id;S.priv[k]=T;privSave(k,T);document.activeElement?.blur();render()}
 });
 function profSave(t,patch){const p={...profOf(t),...patch,teacherId:t.id,updated:today()};delete p.id;return save('tprof',t.userId||t.id,p)}
 function shrinkImg(file,size=200){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const s=Math.min(im.width,im.height),x=(im.width-s)/2,y=(im.height-s)/2;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);g.drawImage(im,x,y,s,s,0,0,size,size);res(c.toDataURL('image/jpeg',.85))};im.src=r.result};r.readAsDataURL(file)})}
