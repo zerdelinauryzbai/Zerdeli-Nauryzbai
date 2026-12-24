@@ -1639,7 +1639,18 @@ if(window.ResizeObserver){const chartRO=new ResizeObserver(()=>drawCharts());cha
 /* ===== Шығындар: завуч төлеген және директор төлеген (тек екеуіне көрінеді; public.expenses RLS) ===== */
 const EXPS=[['head','Завуч төлеген'],['director','Директор төлеген']];
 const expMine=()=>window.ADMF?'head':'director';
-function expLoad(){if(!window.SB||expLoad.busy)return;expLoad.busy=true;window.SB.from('expenses').select('id,side,d,what,sum').order('d').order('created_at').then(({data,error})=>{expLoad.busy=false;UI.expAt=Date.now();UI.expErr=!!error;if(!error)S.exp=data||[];if(location.hash==='#exp')render()})}
+function expLoad(){if(!window.SB||expLoad.busy)return;expLoad.busy=true;(async()=>{const all=[];let error=null;for(let i=0;;i+=1000){const q=await window.SB.from('expenses').select('id,side,d,what,sum').order('d').order('created_at').order('id').range(i,i+999);if(q.error){error=q.error;break}all.push(...(q.data||[]));if((q.data||[]).length<1000)break}expLoad.busy=false;UI.expAt=Date.now();UI.expErr=!!error;if(!error)S.exp=all;if(location.hash==='#exp')render()})()}
+/* жылдық архив: айлар бойынша жиынтық және бүкіл жылдың Excel-і */
+function expYear(m){const y=m.slice(0,4),all=(S.exp||[]).filter(r=>String(r.d).startsWith(y)),sum=a=>a.reduce((x,r)=>x+Number(r.sum),0),side=(a,k)=>sum(a.filter(r=>r.side===k));
+  const months=[...new Set(all.map(r=>String(r.d).slice(0,7)))].sort(),years=[...new Set([...(S.exp||[]).map(r=>String(r.d).slice(0,4)),y])].sort();
+  const num=n=>new Intl.NumberFormat('ru-RU').format(Math.round(n));
+  return `<section class="panel" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3>Жылдық архив</h3><b style="white-space:nowrap">${money(sum(all))}</b></div>
+  ${years.length>1?`<div class="seg" role="group" aria-label="Жыл" style="margin-bottom:10px">${years.map(v=>`<button type="button" data-act="exp-month" data-m="${v}-${m.slice(5)}" class="${v===y?'on':''}">${v}</button>`).join('')}</div>`:''}
+  ${months.length?`<div class="scroll"><table class="xtb"><thead><tr><th>${y}</th><th class="n">Завуч, ₸</th><th class="n">Директор, ₸</th><th class="n">Барлығы, ₸</th></tr></thead><tbody>${months.map(k=>{const a=all.filter(r=>String(r.d).startsWith(k));return `<tr><td><button type="button" class="lnk" data-act="exp-month" data-m="${k}">${k===m?'<b>':''}${esc(MON[+k.slice(5)-1])}${k===m?'</b>':''}</button></td><td class="n">${num(side(a,'head'))}</td><td class="n">${num(side(a,'director'))}</td><td class="n"><b>${num(sum(a))}</b></td></tr>`}).join('')}<tr><td><b>Жыл бойы</b></td><td class="n"><b>${num(side(all,'head'))}</b></td><td class="n"><b>${num(side(all,'director'))}</b></td><td class="n"><b>${num(sum(all))}</b></td></tr></tbody></table></div><p class="m" style="margin:8px 0">Айдың атын бассаңыз, сол айдың толық тізімі ашылады.</p><button type="button" class="btn sm pri" data-act="exp-xlsx" data-y="${y}">⬇ ${y} жылды Excel етіп жүктеу</button>`:`<p class="empty" style="padding:8px 0">${y} жылы жазба жоқ</p>`}</section>`}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=exp-month],[data-act=exp-xlsx]');if(!b||role!=='director')return;
+  if(b.dataset.act==='exp-month'){UI.salM=b.dataset.m;UI.expDel=null;render();window.scrollTo(0,0);return}
+  const y=b.dataset.y,rows=(S.exp||[]).filter(r=>String(r.d).startsWith(y)),blob=xXlsx([['Ай','Күні','Кім төледі','Неге кетті','Сомасы'],...rows.map(r=>[MON[+String(r.d).slice(5,7)-1],String(r.d),r.side==='head'?'Завуч':'Директор',String(r.what),Number(r.sum)]),['','','','Барлығы',rows.reduce((x,r)=>x+Number(r.sum),0)]]),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=`Шығындар ${y}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
 function vExp(){
   if(role!=='director')return '<div class="bar"><h2>Шығындар</h2></div><p class="empty">Бұл бөлім жабық</p>';
   if(!UI.expAt||Date.now()-UI.expAt>30000)expLoad();
@@ -1649,7 +1660,8 @@ function vExp(){
   return `<div class="bar"><h2>Шығындар</h2><div class="f"><input type="month" class="salm" value="${esc(m)}" aria-label="Ай" style="width:180px"></div></div>
   <p class="sumline">🔒 Бұл бөлімді тек завуч пен директор көреді.</p>${UI.expErr?'<p class="note">Шығындарды жүктеу мүмкін болмады. Бетті жаңартыңыз.</p>':''}
   <div class="kpis"><div class="kpi"><b>${money(total(rows.filter(r=>r.side==='head')))}</b><span>завуч төлеген</span></div><div class="kpi"><b>${money(total(rows.filter(r=>r.side==='director')))}</b><span>директор төлеген</span></div><div class="kpi"><b>${money(total(rows))}</b><span>${esc(mLabel(m))}: барлығы</span></div></div>
-  <div class="cols">${EXPS.slice().sort((a,b)=>(b[0]===mine)-(a[0]===mine)).map(([side,title])=>`<section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3>${title}</h3><b style="white-space:nowrap">${money(total(rows.filter(r=>r.side===side)))}</b></div>${side===mine?form:''}${list(side)}</section>`).join('')}</div>`;
+  <div class="cols">${EXPS.slice().sort((a,b)=>(b[0]===mine)-(a[0]===mine)).map(([side,title])=>`<section class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px"><h3>${title}</h3><b style="white-space:nowrap">${money(total(rows.filter(r=>r.side===side)))}</b></div>${side===mine?form:''}${list(side)}</section>`).join('')}</div>
+  ${expYear(m)}`;
 }
 document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('expf'))(UI.expDr??={})[t.dataset.k]=t.value});
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=exp-add],[data-act=exp-del]');if(!b||!window.SB||role!=='director')return;
