@@ -15,7 +15,7 @@
 - `groups`: `name`, `type` (`group` / `individual` / `extra`), `room`, `archived`
 - `lessons`: `groupId`, `subject`, `teacherId`, `days` [0–6, 0 = жексенбі], `start`, `end`, `room`, `archived`
 - `students`: `name`, `groupId`, `lessons` [lessonId], `extra` [пән], `phone`, `status` (`active` / `left`), `joined`
-- `teachers`: `name`, `userId`, `phone`, ставкалар
+- `teachers`: `name`, `subject`, `phone`, `email`, `userId`
 - `attendance` (id = `<lessonId>_<YYYY-MM-DD>`):
   - `marks` {sid: `p`/`l`/`a`/`e`} — келді / кешікті / келмеді / себепті;
   - `scores` (сынып жұмысы /10), `hwk` және `hwMax` (үй жұмысы), `test`, `testMax`, `testName` (зачет);
