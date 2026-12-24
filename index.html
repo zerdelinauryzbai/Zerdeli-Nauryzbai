@@ -2330,7 +2330,7 @@ function xForm(e,isNew){
     st.subj.forEach((x,i)=>{x.n=frm.querySelector(`[data-xs="${i}"]`).value.trim()||x.n;x.max=+frm.querySelector(`[data-xm="${i}"]`).value||null});
     const eb=$('#fErr'),bad=st.subj.find(x=>!x.max);
     if(!title||bad){eb.innerHTML=!title?'<b>Атауы</b>Тест атауын жазыңыз.':`<b>${esc(bad.n)}</b>Ең жоғары балын жазыңыз.`;eb.hidden=false;eb.scrollIntoView({block:'nearest'});return}
-    const id=e.id||('x'+Date.now().toString(36)),o={title,date,cls:cls?+cls:null,subj:st.subj.map(x=>({n:x.n,max:+x.max})),rows:st.rows.map(r=>({name:r.name,sid:r.sid||'',v:r.v})),at:e.at||Date.now()};
+    const id=e.id||('x'+Date.now().toString(36)),o={title,date,cls:cls?+cls:null,subj:st.subj.map(x=>({n:x.n,max:+x.max})),rows:st.rows.map(r=>({name:r.name,sid:r.sid||'',v:r.v,...(r.g?{g:r.g}:{})})),at:e.at||Date.now()};
     dlg.close();save('exams',id,o).then(()=>{toast(isNew?'Тест жүктелді':'Сақталды');if(isNew)xGo(id);else render()}).catch(()=>{})};
   draw();dlg.showModal()}
 document.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='xFile'||!t.files?.[0]||!isStaff())return;const f=t.files[0];t.value='';
@@ -2402,6 +2402,40 @@ function xStuFold(s,fold){const has=S.exams.some(e=>(e.rows||[]).some(r=>r.sid==
   const ex=xList().filter(e=>e.rows.some(r=>r.sid===s.id)),e=ex[ex.length-1],r=e.rows.find(r=>r.sid===s.id);
   return fold('nis','Тест нәтижелері',`${ex.length} тест · соңғысы ${xTot(r)}/${xMax(e)} балл`,xTraj(s.id))}
 
+/* --- Excel кестелері --- */
+const xCols=e=>['№','Аты-жөні','Сумма','Тобы',...e.subj.map(x=>x.n+' '+x.max)];
+const xSheet=e=>e.rows.filter(xMine).map((r,i)=>[i+1,r.name,xTot(r),r.g||'',...e.subj.map((_,j)=>r.v[j]??'')]);
+function xFiles(L){const op=UI.xf??=new Set();
+  return `<h3 class="ssec" style="margin-top:22px">Excel кестелері</h3><section class="panel">${L.map(e=>{const o=op.has(e.id);return `<details class="tbd xfile" data-id="${esc(e.id)}" ${o?'open':''}><summary>📄 ${esc(e.title)} <span>${e.date?esc(dLabel(e.date)):''}</span></summary>${o?`<button type="button" class="btn sm pri" data-act="xxl" data-id="${esc(e.id)}" style="margin:8px 0">⬇ Excel жүктеу</button><div class="scroll" style="max-height:60vh;overflow:auto"><table class="xtb"><thead><tr>${xCols(e).map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${xSheet(e).map(r=>`<tr>${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''}</details>`}).join('')}</section>`}
+document.addEventListener('toggle',e=>{const t=e.target;if(!t.classList?.contains('xfile'))return;const o=UI.xf??=new Set(),id=t.dataset.id;if(t.open===o.has(id))return;o[t.open?'add':'delete'](id);render()},true);
+/* кітапханасыз .xlsx: сығылмаған zip */
+function xZip(files){const te=new TextEncoder(),T=[...Array(256)].map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0}),crc=b=>{let c=~0;for(const x of b)c=T[(c^x)&255]^(c>>>8);return (~c)>>>0},le=(n,v)=>Array.from({length:n},(_,i)=>(v>>>(8*i))&255),out=[],cen=[];let off=0;
+  for(const[name,text]of files){const nm=te.encode(name),d=te.encode(text),c=crc(d),h=[...le(2,20),...le(2,0x800),...le(2,0),...le(4,0x210000),...le(4,c),...le(4,d.length),...le(4,d.length),...le(2,nm.length),...le(2,0)];
+    out.push(new Uint8Array([...le(4,0x04034b50),...h]),nm,d);cen.push(new Uint8Array([...le(4,0x02014b50),...le(2,20),...h,...le(2,0),...le(2,0),...le(2,0),...le(4,0),...le(4,off)]),nm);off+=30+nm.length+d.length}
+  const cl=cen.reduce((a,b)=>a+b.length,0);return new Blob([...out,...cen,new Uint8Array([...le(4,0x06054b50),...le(4,0),...le(2,files.length),...le(2,files.length),...le(4,cl),...le(4,off),...le(2,0)])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xXlsx(rows){const x=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'),col=i=>String.fromCharCode(65+i),H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',P='http://schemas.openxmlformats.org/package/2006/relationships';
+  const sheet=`${H}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="2" max="2" width="30" customWidth="1"/><col min="5" max="12" width="18" customWidth="1"/></cols><sheetData>${rows.map((r,i)=>`<row r="${i+1}">${r.map((v,j)=>v===''?'':typeof v==='number'?`<c r="${col(j)}${i+1}"><v>${v}</v></c>`:`<c r="${col(j)}${i+1}" t="inlineStr"><is><t>${x(v)}</t></is></c>`).join('')}</row>`).join('')}</sheetData></worksheet>`;
+  return xZip([['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+    ['_rels/.rels',`${H}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',`${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Лист1" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',`${H}<Relationships xmlns="${P}"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+    ['xl/worksheets/sheet1.xml',sheet]])}
+document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act=xxl]');if(!b)return;const e=S.exams.find(x=>x.id===b.dataset.id);if(!e)return;
+  const blob=xXlsx([xCols(e),...xSheet(e)]),name=String(e.title).replace(/[\\/:*?"<>|#&'·]/g,' ').replace(/\s+/g,' ').trim()+'.xlsx',a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)});
+
+/* --- ай сайынғы рейтинг: айдағы тесттердің орташасы, сосын айлардың орташасы --- */
+function xRank(L){const months=[...new Set(L.filter(e=>e.date).map(e=>e.date.slice(0,7)))].sort(),by=new Map();
+  for(const e of L){if(!e.date)continue;const m=e.date.slice(0,7);for(const r of e.rows){const k=xKey(r),x=by.get(k)??{k,name:xRowName(r),row:r,m:{}};(x.m[m]??=[]).push(xTot(r));by.set(k,x)}}
+  const all=[...by.values()].map(x=>{const v=months.map(m=>x.m[m]?xAvg(x.m[m]):null),have=v.filter(n=>n!=null);return {...x,v,n:have.length,avg:xAvg(have),d:have.length>1?have[have.length-1]-have[have.length-2]:null}});
+  const need=Math.min(2,months.length),ranked=all.filter(x=>x.n>=need).sort((a,b)=>b.avg-a.avg||b.n-a.n);ranked.forEach((x,i)=>x.place=i+1);
+  return {months,ranked,few:all.length-ranked.length}}
+function xRating(L){const{months,ranked,few}=xRank(L);if(!months.length)return '';
+  const mine=ranked.filter(x=>xMine(x.row)),list=UI.xrAll?mine:mine.slice(0,30),ml=m=>(MON[+m.slice(5)-1]||m).slice(0,3);
+  return `<h3 class="ssec" style="margin-top:22px">Оқушылар рейтингі <span class="chip blu">${ranked.length}</span></h3><section class="panel xp"><p class="m" style="margin:0 0 8px">Орны айлық орташа балл бойынша (ең жоғары ${Math.max(...L.map(xMax))}). Бір айда екі тест болса, орташасы алынады. «Өзгеріс» — соңғы айдың алдыңғы аймен айырмасы.${few?` Бір ай ғана тапсырған ${few} оқушы кірмеді.`:''}</p>
+  <div class="scroll"><table class="xtb"><thead><tr><th class="n">№</th><th>Оқушы</th><th class="n">Орташа</th><th class="n">Өзгеріс</th>${months.map(m=>`<th class="n">${esc(ml(m))}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr><td class="n">${['🥇','🥈','🥉'][x.place-1]||x.place}</td><td>${esc(x.name)}</td><td class="n"><b>${Math.round(x.avg)}</b></td><td class="n" style="color:${x.d>0?'var(--ok)':x.d<0?'var(--red)':'inherit'}">${x.d==null?'—':xDl(Math.round(x.d))}</td>${x.v.map(v=>`<td class="n">${v==null?'—':Math.round(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  ${mine.length>30?`<button type="button" class="btn sm" data-act="xrall" style="margin-top:10px">${UI.xrAll?'Алғашқы 30-ын көрсету':`Барлығын көрсету (${mine.length})`}</button>`:''}</section>`}
+document.addEventListener('click',ev=>{if(ev.target.closest?.('[data-act=xrall]')){UI.xrAll=!UI.xrAll;render()}});
+
 /* --- беттер --- */
 function vExams(){
   const up=isStaff()&&!ro?`<label class="btn pri xup">⬆ Тест жүктеу<input type="file" id="xFile" accept=".xlsx,.csv,.txt" hidden></label>`:'';
@@ -2412,11 +2446,14 @@ function vExams(){
   const keys=new Map();for(const e of L)for(const r of e.rows)if(xMine(r)&&!keys.has(xKey(r)))keys.set(xKey(r),xRowName(r));
   const ks=[...keys].sort((a,b)=>a[1].localeCompare(b[1],'kk'));if(UI.xstu&&!keys.has(UI.xstu))UI.xstu='';
   return `<div class="bar"><h2>Тесттер</h2>${up?`<div class="f">${up}</div>`:''}</div>
-  <section class="panel xp"><h3>Орташа жалпы балл</h3><p class="m" style="margin:-6px 0 10px">Әр тесттегі оқушылардың жалпы балының орташасы (ең жоғары ${mx})</p>${ser.length>1?xLegend(ser.map(s=>({l:s.n,c:s.c}))):''}${xLine(L.map(xShort),ser,{endLab:1,max:mx,al:'Тесттер бойынша орташа жалпы балл'})}</section>
-  <section class="panel xp"><h3>Оқушы траекториясы</h3>${(UI._xks=ks,'')}<div class="xss"><input id="xStuQ" type="search" placeholder="🔍 Оқушының аты-жөнін жазыңыз" value="${UI.xstu?esc(keys.get(UI.xstu)||''):''}" autocomplete="off" aria-label="Оқушыны іздеу" aria-controls="xStuL">${UI.xstu?'<button type="button" class="xsx" data-act="xstu" data-k="" aria-label="Тазарту">✕</button>':''}<div id="xStuL" class="xsl" role="listbox"></div></div>${UI.xstu?`<div style="margin-top:14px">${xTraj(UI.xstu)}</div>`:''}</section>
   <h3 class="ssec" style="margin-top:22px">Барлық тест <span class="chip blu">${L.length}</span></h3>
-  <div class="xcards">${L.slice().reverse().map(e=>{const m=xMax(e),av=xAvg(e.rows.map(xTot)),top=e.rows.slice().sort((x,y)=>xTot(y)-xTot(x))[0];
-    return `<button type="button" class="xcard" data-act="xopen" data-id="${esc(e.id)}"><span class="xct"><b>${esc(e.title)}</b><small>${e.date?esc(dLabel(e.date))+' '+e.date.slice(0,4):'күні белгіленбеген'}${e.cls?' · '+e.cls+'-сынып':''} · ${e.rows.length} оқушы</small></span><span class="xcv"><span class="xc ${xLvl(xPct(av,m))}">${xB(av)}</span><small>орташа /${m}</small></span><span class="xctop">🥇 ${esc(xRowName(top))} · ${xTot(top)}/${m}</span></button>`}).join('')}</div>`}
+  <div class="xcards">${L.map(e=>{const m=xMax(e),av=xAvg(e.rows.map(xTot)),top=e.rows.slice().sort((x,y)=>xTot(y)-xTot(x))[0];
+    return `<button type="button" class="xcard" data-act="xopen" data-id="${esc(e.id)}"><span class="xct"><b>${esc(e.title)}</b><small>${e.date?esc(dLabel(e.date))+' '+e.date.slice(0,4):'күні белгіленбеген'}${e.cls?' · '+e.cls+'-сынып':''} · ${e.rows.length} оқушы</small></span><span class="xcv"><span class="xc ${xLvl(xPct(av,m))}">${xB(av)}</span><small>орташа /${m}</small></span><span class="xctop">🥇 ${esc(xRowName(top))} · ${xTot(top)}/${m}</span></button>`}).join('')}</div>
+  ${xFiles(L)}
+  ${xRating(L)}
+  <div style="margin-top:22px"></div>
+  <section class="panel xp"><h3>Орташа жалпы балл</h3><p class="m" style="margin:-6px 0 10px">Әр тесттегі оқушылардың жалпы балының орташасы (ең жоғары ${mx})</p>${ser.length>1?xLegend(ser.map(s=>({l:s.n,c:s.c}))):''}${xLine(L.map(xShort),ser,{endLab:1,max:mx,al:'Тесттер бойынша орташа жалпы балл'})}</section>
+  <section class="panel xp"><h3>Оқушы траекториясы</h3>${(UI._xks=ks,'')}<div class="xss"><input id="xStuQ" type="search" placeholder="🔍 Оқушының аты-жөнін жазыңыз" value="${UI.xstu?esc(keys.get(UI.xstu)||''):''}" autocomplete="off" aria-label="Оқушыны іздеу" aria-controls="xStuL">${UI.xstu?'<button type="button" class="xsx" data-act="xstu" data-k="" aria-label="Тазарту">✕</button>':''}<div id="xStuL" class="xsl" role="listbox"></div></div>${UI.xstu?`<div style="margin-top:14px">${xTraj(UI.xstu)}</div>`:''}</section>`}
 function vExam(e){
   const m=xMax(e),R=e.rows.map(r=>({...r,t:xTot(r),p:xPct(xTot(r),m)})).sort((a,b)=>b.t-a.t),n=R.length,avB=xAvg(R.map(r=>r.t));
   const L=xList(),ix=L.findIndex(x=>x.id===e.id),prev=ix>0?L.slice(0,ix).reverse():[];
