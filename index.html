@@ -941,7 +941,7 @@ function vFin(){
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-m]');if(!b)return;UI.finM=b.dataset.v;render();window.scrollTo({top:0})});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.fin||role!=='director')return;const k=t.dataset.fin,raw=t.value.replace(/[^\d]/g,''),m=UI.finM,F={...(S.priv['fin-'+m]||{})};if(raw==='')delete F[k];else F[k]=+raw;t.blur();privSave('fin-'+m,F)});
 const COLS=['exams','groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects','curators','rooms'];
-const ROLEV={director:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','money','exp','online','archive'],admin:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','online','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','online','mypay','me'],curator:['exams','student','today','control','groups','students','online','me'],student:['online']};
+const ROLEV={director:['shagym','exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','money','exp','online','archive'],admin:['shagym','exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','online','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','online','mypay','me'],curator:['exams','student','today','control','groups','students','online','me'],student:['online']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім',curator:'Куратор',student:'Оқушы'};
 let realRole='director',asT='';
 let booting=true,db=null,usr=null,ro=false,role='director',myUid=null,loaded=0,timer;
@@ -986,7 +986,7 @@ const lTitle=l=>`${gBy(l.groupId)?.name||'—'} · ${l.subject||''}`;
 const pctChip=p=>p==null?'—':`<span class="chip ${p>=85?'ok':p>=65?'mid':'bad'}">${p}%</span>`;
 const IC={online:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M10 8l4 2-4 2z"/>',archive:'<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',bcast:'<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',exams:'<path d="M4 20h16"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="16" y="4" width="3" height="14" rx="1"/>',today:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',attendance:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 13l2 2 4-4"/>',control:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',teachers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4"/>',students:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',groups:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',salary:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.3"/>',rooms:'<path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M2 21h20"/><path d="M16 8h3a1 1 0 0 1 1 1v12"/><circle cx="12.5" cy="12.5" r=".9" fill="currentColor"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',indiv:'<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6"/>',me:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.more}</svg>`;
-const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['exams','Тесттер','exams'],['bcast','Хабарландыру','bcast'],['online','Online','online'],['money','Қаржы','fin'],['exp','Шығындар','fin'],['acad','Академия','fin'],['archive','Архив','archive'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me'],['users','Пайдаланушылар','me']];
+const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['exams','Тесттер','exams'],['shagym','Шағымдар','bcast'],['bcast','Хабарландыру','bcast'],['online','Online','online'],['money','Қаржы','fin'],['exp','Шығындар','fin'],['acad','Академия','fin'],['archive','Архив','archive'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me'],['users','Пайдаланушылар','me']];
 const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'control':{if(role==='curator'){const P=fbPairs(t);return `бүгін ${P.filter(p=>p.f==='yes').length}/${P.length} кері байланыс`}const tt=teachersOn(t);return `бүгін ${tt.length} мұғалім`}
   case 'schedule':{const n=lessonsOn(dow).length;return n?`бүгін ${n} сабақ`:'бүгін сабақ жоқ'}
@@ -1002,6 +1002,7 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'online':return isStaff()?(ZON?'оқушылар · тапсырма · Z-Point · Z-Shop':'оқушылар · онлайн тапсырма'):'оқушылардың Online нәтижесі';
    case 'acad':return 'тек сізге 🔒';
   case 'exp':return 'завуч · директор 🔒';
+  case 'shagym':{const n=(S.cmp||[]).filter(r=>r.status==='open').length;return n?`${n} ашық шағым`:'ата-ана шағымдары'}
   case 'money':return window.ADMF?'айлықтар 🔒':'айлық есеп · айлықтар 🔒';
    case 'fin':{const x=S.priv?.['fin-'+today().slice(0,7)];return x?.inc!=null?`осы ай · пайда ${money(finCalc(x.inc,x.exp).P)}`:'кіріс · шығын · пайда 🔒'}
   case 'bcast':return 'ата-аналарға Telegram хабарлама';
@@ -1672,6 +1673,43 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
     UI.expDr={d};UI.salM=d.slice(0,7);document.activeElement?.blur();toast('Қосылды');expLoad()}
   else{if(UI.expDel!==b.dataset.id){UI.expDel=b.dataset.id;render();return}
     const q=await window.SB.from('expenses').delete().eq('id',b.dataset.id);UI.expDel=null;if(q.error)toast('Өшірілмеді');expLoad()}});
+/* ===== Шағымдар: ата-ана шағымдары (директор, завуч, әкімші; public.complaints RLS) ===== */
+function cmpLoad(){if(!window.SB||cmpLoad.busy)return;cmpLoad.busy=true;window.SB.from('complaints').select('id,student_id,student_name,grp,d,source,body,status,note').order('d',{ascending:false}).order('created_at',{ascending:false}).limit(1000).then(({data,error})=>{cmpLoad.busy=false;UI.cmpAt=Date.now();UI.cmpErr=!!error;if(!error)S.cmp=data||[];if(location.hash==='#shagym')render()})}
+const CMPSRC=['WhatsApp жазба','WhatsApp аудио','Телефон','Ауызша'];
+function cmpCanDel(){return role==='director'}
+function vShagym(){
+  if(!isStaff())return '<div class="bar"><h2>Шағымдар</h2></div><p class="empty">Бұл бөлім жабық</p>';
+  if(!UI.cmpAt||Date.now()-UI.cmpAt>30000)cmpLoad();
+  const all=S.cmp||[],dr=UI.cmpDr??={},f=UI.cmpF||'open',open=all.filter(r=>r.status==='open'),list=f==='all'?all:all.filter(r=>r.status===f),st=dr.sid&&sBy(dr.sid);
+  const card=r=>{const x=r.student_id&&sBy(r.student_id);return `<section class="panel" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${x?stuLink(x):esc(r.student_name)}</b><br><small style="color:var(--mut)">${esc([r.grp,dLabel(r.d)+' '+String(r.d).slice(0,4),r.source].filter(Boolean).join(' · '))}</small></div>${r.status==='done'?'<span class="chip ok">Шешілді</span>':'<span class="chip bad">Ашық</span>'}</div>
+    <p style="margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.body)}</p>${r.note?`<p class="note" style="white-space:pre-wrap">Қабылданған шара: ${esc(r.note)}</p>`:''}
+    ${r.status==='open'?`<label>Не істелді (міндетті емес)<input class="cmpn" data-id="${esc(r.id)}" maxlength="500" value="${esc(UI.cmpNote?.[r.id]||'')}"></label>`:''}
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px"><button type="button" class="btn sm ${r.status==='open'?'pri':''}" data-act="cmp-st" data-id="${esc(r.id)}">${r.status==='open'?'✓ Шешілді':'Қайта ашу'}</button>${cmpCanDel()?`<button type="button" class="lnk" data-act="cmp-del" data-id="${esc(r.id)}" style="color:var(--red)">${UI.cmpDel===r.id?'Растау: өшіру':'өшіру'}</button>`:''}</div></section>`};
+  return `<div class="bar"><h2>Шағымдар</h2></div><p class="sumline">🔒 Бұл бөлімді тек директор, завуч және әкімшілер көреді.</p>${UI.cmpErr?'<p class="note">Шағымдарды жүктеу мүмкін болмады. Бетті жаңартыңыз.</p>':''}
+  <section class="panel" style="margin-bottom:16px"><h3 style="margin-bottom:10px">Жаңа шағым</h3><div style="display:grid;gap:8px">
+    ${st?`<div>Оқушы: <b>${esc(st.name)}</b> <small style="color:var(--mut)">${esc(stuGNames(st))}</small> <button type="button" class="lnk" data-act="cmp-pick" data-id="">ауыстыру</button></div>`:`<label>Оқушы<input id="cmpQ" autocomplete="off" placeholder="Аты-жөнін жазыңыз" value="${esc(dr.q||'')}"></label><div id="cmpL" style="display:grid;gap:4px">${cmpHits(dr.q)}</div>`}
+    <label>Күні<input type="date" class="cmpf" data-k="d" value="${esc(dr.d||today())}"></label>
+    <label>Қайдан келді<select class="cmpf" data-k="source">${CMPSRC.map(v=>`<option ${dr.source===v?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>Шағым<textarea class="cmpf" data-k="body" rows="5" style="display:block;width:100%" maxlength="4000">${esc(dr.body||'')}</textarea></label>
+    <button type="button" class="btn pri" data-act="cmp-add">+ Тіркеу</button></div></section>
+  <div class="seg" role="group" aria-label="Күйі" style="margin-bottom:12px">${[['open',`Ашық ${open.length}`],['done',`Шешілген ${all.length-open.length}`],['all',`Барлығы ${all.length}`]].map(([v,t])=>`<button type="button" data-act="cmp-f" data-v="${v}" class="${f===v?'on':''}">${t}</button>`).join('')}</div>
+  ${list.map(card).join('')||'<p class="empty">Шағым жоқ</p>'}`;
+}
+function cmpHits(q){const w=xnorm(q||'').split(' ').filter(Boolean);if(!w.length||String(q).trim().length<2)return '';
+  const hit=active().filter(s=>{const n=xnorm(s.name);return w.every(x=>n.includes(x))}).sort(byName).slice(0,8);
+  return hit.map(s=>`<button type="button" class="btn sm" data-act="cmp-pick" data-id="${esc(s.id)}" style="text-align:left">${esc(s.name)} <small style="color:var(--mut)">${esc(stuGNames(s))}</small></button>`).join('')||'<small style="color:var(--mut)">Тізімнен табылмады</small>'}
+document.addEventListener('input',e=>{const t=e.target;if(t.classList?.contains('cmpf'))(UI.cmpDr??={})[t.dataset.k]=t.value;else if(t.classList?.contains('cmpn'))(UI.cmpNote??={})[t.dataset.id]=t.value;else if(t.id==='cmpQ'){(UI.cmpDr??={}).q=t.value;document.getElementById('cmpL').innerHTML=cmpHits(t.value)}});
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act^=cmp-]');if(!b||!isStaff())return;const a=b.dataset.act,id=b.dataset.id,dr=UI.cmpDr??={};
+  if(a==='cmp-f'){UI.cmpF=b.dataset.v;render();return}
+  if(a==='cmp-pick'){dr.sid=id;dr.q='';render();return}
+  if(!window.SB)return;
+  if(a==='cmp-add'){const st=dr.sid&&sBy(dr.sid),body=String(dr.body||'').trim();if(!st||!body){toast(!st?'Оқушыны тізімнен таңдаңыз':'Шағымды жазыңыз');return}
+    b.disabled=true;const q=await window.SB.from('complaints').insert({student_id:st.id,student_name:st.name,grp:stuGNames(st),d:dr.d||today(),source:dr.source||CMPSRC[0],body});b.disabled=false;
+    if(q.error){toast('Сақталмады. Қайта көріңіз');return}
+    UI.cmpDr={};UI.cmpF='open';document.activeElement?.blur();toast('Шағым тіркелді');cmpLoad()}
+  else if(a==='cmp-st'){const r=(S.cmp||[]).find(x=>x.id===id);if(!r)return;const done=r.status==='open';b.disabled=true;
+    const q=await window.SB.from('complaints').update(done?{status:'done',note:String(UI.cmpNote?.[id]||'').trim()||r.note||null,done_at:new Date().toISOString()}:{status:'open',done_at:null}).eq('id',id);if(q.error)toast('Сақталмады');document.activeElement?.blur();cmpLoad()}
+  else if(a==='cmp-del'&&cmpCanDel()){if(UI.cmpDel!==id){UI.cmpDel=id;render();return}const q=await window.SB.from('complaints').delete().eq('id',id);UI.cmpDel=null;if(q.error)toast('Өшірілмеді');cmpLoad()}});
 /* ===== Академия: тек завучтың өз аккаунты (public.acad_* кестелері, RLS: private.is_acad) ===== */
 function acLoad(){if(!window.SB||acLoad.busy)return;acLoad.busy=true;const q=t=>window.SB.from(t).select('*');Promise.all([q('acad_groups').order('ord'),q('acad_students').order('name'),q('acad_money').order('d').order('created_at')]).then(r=>{acLoad.busy=false;UI.acAt=Date.now();UI.acErr=r.some(x=>x.error);if(!UI.acErr)S.ac={g:r[0].data||[],s:r[1].data||[],m:r[2].data||[]};if(location.hash==='#acad')render()})}
 function vAcad(){
@@ -1703,7 +1741,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
     if(!d||!what||!(amt>0)){toast(inn?'Оқушыны, күнін және сомасын жазыңыз':'Күнін, себебін және сомасын жазыңыз');return}
     q=()=>window.SB.from('acad_money').insert({kind:inn?'in':'out',d,sum:amt,what,student_id:sid});done=()=>{if(inn){delete dr.sid;delete dr.is}else{delete dr.ow;delete dr.os}UI.salM=d.slice(0,7)}}
   b.disabled=true;const r=await q();b.disabled=false;if(r.error){toast('Сақталмады. Қайта көріңіз');return}done();document.activeElement?.blur();toast(a==='ac-del'?'Өшірілді':'Қосылды');acLoad()});
-const VIEWS={acad:vAcad,exp:vExp,online:vOnline,money:vMoney,archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,users:vUsers};
+const VIEWS={shagym:vShagym,acad:vAcad,exp:vExp,online:vOnline,money:vMoney,archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,users:vUsers};
 function pinHdr(){const hd=$('header.top'),nv=$('#nav');if(!hd)return;const nh=nv&&nv.innerHTML.trim()?nv.offsetHeight+parseFloat(getComputedStyle(nv).marginTop||0):0;
   hd.style.setProperty('--stk',nh?(-(hd.offsetHeight-nh-10))+'px':(-hd.offsetHeight)+'px');document.documentElement.style.setProperty('--hvis',(nh?nh+10:0)+'px');hd.classList.toggle('pinned',!!nh&&window.scrollY>hd.offsetHeight-nh-2)}
 addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&nv.innerHTML.trim())hd.classList.toggle('pinned',window.scrollY>hd.offsetHeight-nv.offsetHeight-16)},{passive:true});
