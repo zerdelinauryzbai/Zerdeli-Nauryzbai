@@ -2330,7 +2330,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
 /* ---- куратор ---- */
 S.curators=S.curators||[];
 const curG=()=>new Set(((S.curators||[]).find(c=>c.id===myUid)?.groups)||[]);
-function fbPairs(d){const G=curG(),m=new Map();for(const l of lessonsAt(d,true))if(G.has(l.groupId)&&l.teacherId){const k=l.teacherId+'|'+l.groupId;if(!m.has(k))m.set(k,{tid:l.teacherId,gid:l.groupId,ls:[]});m.get(k).ls.push(l)}return [...m.values()].map(p=>({...p,f:fbObj(S.daily.find(x=>x.id===p.tid+'_'+d)?.feedback)[p.gid]})).sort((a,b)=>byName(gBy(a.gid),gBy(b.gid))||String(a.ls[0].start).localeCompare(b.ls[0].start))}
+function fbPairs(d){const G=curG(),m=new Map();for(const l of lessonsAt(d,true))if(G.has(l.groupId)&&l.teacherId&&!isOff(l,d)){const k=l.teacherId+'|'+l.groupId;if(!m.has(k))m.set(k,{tid:l.teacherId,gid:l.groupId,ls:[]});m.get(k).ls.push(l)}return [...m.values()].map(p=>({...p,f:fbObj(S.daily.find(x=>x.id===p.tid+'_'+d)?.feedback)[p.gid]})).sort((a,b)=>byName(gBy(a.gid),gBy(b.gid))||String(a.ls[0].start).localeCompare(b.ls[0].start))}
 function vCurToday(){const G=[...curG()].filter(gBy).sort((a,b)=>byName(gBy(a),gBy(b)));
   const head=`<h2 style="font-size:28px;margin:0 0 4px">Сәлеметсіз бе, ${esc(usr?.name||'')}!</h2><p class="sumline" style="margin:0 0 18px">Куратор</p>`;
   if(!G.length)return head+emptyBox('🧭','Сізге әлі топ бекітілмеген','Директор «Қызметкерлер» бөлімінде сізге топтарды бекіткен соң, олар осында шығады.');
