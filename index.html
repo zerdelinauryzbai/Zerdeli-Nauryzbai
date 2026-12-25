@@ -1373,7 +1373,7 @@ const isIndL=l=>gBy(l?.groupId)?.type==='individual';
 const dOf=(l,d)=>(S.daily||[]).find(x=>x.id===l.teacherId+'_'+d);
 const isPause=(l,d)=>!!l&&fbObj(dOf(l,d)?.arrive)[l.id]==='stuoff';
 const isTst=(l,d)=>!!l&&!!fbObj(dOf(l,d)?.tst)[l.id];
-const isOff=(l,d)=>isPause(l,d)||isTst(l,d);const TST_FROM='2026-12-25';const isFree=(l,d)=>isPause(l,d)||(isTst(l,d)&&d<TST_FROM);
+const isOff=(l,d)=>isPause(l,d)||isTst(l,d);const TST_FROM='2026-12-26';const isFree=(l,d)=>isPause(l,d)||(isTst(l,d)&&d<TST_FROM);
 const TSTCHIP='<span class="chip blu">📝 Тест</span>';const tstKind=(l,d)=>fbObj(dOf(l,d)?.tst)[l?.id];const tstLbl=(l,d)=>({w:'Апталық тест',m:'Айлық тест'})[tstKind(l,d)]||'Тест';const tstChip=(l,d)=>`<span class="chip blu">📝 ${tstLbl(l,d)}</span>`;
 const jNeed=(ls,d)=>ls.filter(l=>!isFree(l,d));
 const jDone=(ls,d)=>jNeed(ls,d).filter(l=>jFull(l,attOf(l.id,d))).length;
