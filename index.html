@@ -2083,12 +2083,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
 document.addEventListener('click',e=>{const b=e.target.closest?.('.jnm');if(b&&jAnyDirty()&&!jLeave()){e.stopImmediatePropagation();e.preventDefault()}},true);
 const isRuG=gid=>/орыс|рус/i.test(gBy(gid)?.name||'');
 const SUBJ_RU={'математика':'Математика','ағылшын тілі':'Английский язык','қазақ тілі':'Казахский язык','орыс тілі':'Русский язык','жаратылыстану':'Естествознание','физика':'Физика'};
-function tstMsg(l,sub,sg){const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},list=sub||inLesson(l,d),ru=isRuG(sg&&sg!=='_'?sg:l.groupId),subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject;
-  const H=list.filter(x=>m[x.id]==='p'||m[x.id]==='l'),A=list.filter(x=>m[x.id]==='a'||m[x.id]==='e'),nmx=x=>x.name+(m[x.id]==='e'?(ru?' (по уважительной причине)':' (себепті)'):'');
-  if(gBy(l.groupId)?.type==='individual'&&list.length===1){const x=list[0],h=m[x.id]==='p'||m[x.id]==='l';return {txt:[ru?'Здравствуйте! 🫶':'Сәлеметсіз бе! 🫶',ru?`Сегодня по предмету «${subj}» был тест 📝`:`Бүгін ${String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1)} пәнінен тест болды 📝`,h?(ru?`*${x.name}* написал(а) тест.`:`*${x.name}* тестке қатысты.`):(ru?`*${x.name}* не смог(ла) написать тест.`:`*${x.name}* тестке қатыса алмады.`)].join('\n'),un:m[x.id]?0:1}}
-  const L=[ru?'Здравствуйте, уважаемые родители 🫶':'Сәлеметсіздер ме, құрметті ата-аналар 🫶',ru?`Сегодня по предмету «${subj}» у нас был тест 📝`:`Бүгін ${String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1)} пәнінен тест болды 📝`];
-  if(H.length)L.push('',ru?`✅ Написали тест (${H.length}):`:`✅ Тестке қатысқандар (${H.length}):`,...H.map((x,i)=>`${i+1}. ${x.name}`));
-  if(A.length)L.push('',ru?`❌ Не смогли написать тест (${A.length}):`:`❌ Тестке қатыса алмағандар (${A.length}):`,...A.map((x,i)=>`${i+1}. ${nmx(x)}`));
+function tstMsg(l,sub,sg){const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},list=sub||jRoster(l,{...doc,date:d}),ru=isRuG(sg&&sg!=='_'?sg:l.groupId),subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject,low=String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1);
+  const jn=a=>a.length>1?a.slice(0,-1).join(', ')+(ru?' и ':' және ')+a[a.length-1]:(a[0]||''),nmx=x=>x.name+(m[x.id]==='e'?(ru?' (по уважительной причине)':' (себепті)'):'');
+  const H=list.filter(x=>m[x.id]==='p'||m[x.id]==='l').map(x=>x.name),A=list.filter(x=>m[x.id]==='a'||m[x.id]==='e').map(nmx);
+  const L=[ru?'Здравствуйте, уважаемые родители 🫶':'Сәлеметсіздер ме, құрметті ата-аналар 🫶',ru?`Сегодня у нас был тест по предмету «${subj}» 📝`:`Бүгін бізде ${low} пәнінен тест болды 📝`,''];
+  if(H.length)L.push(ru?`Тест написали: ${jn(H)}.`:`Тестке ${jn(H)} қатысты.`);
+  if(A.length)L.push(H.length?(ru?`А ${jn(A)} не смогли написать тест.`:`Ал ${jn(A)} тестке қатыса алмады.`):(ru?`${jn(A)} не смогли написать тест.`:`${jn(A)} тестке қатыса алмады.`));
+  L.push('',ru?'Результаты теста будут готовы в ближайшее время.':'Тест нәтижесі жақын арада дайын болады.');
   if(doc.extra)L.push('',doc.extra);
   return {txt:L.join('\n'),un:list.length-list.filter(x=>m[x.id]).length}}
 function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject,low=String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1),mk=a.marks?.[s.id],here=mk==='p'||mk==='l',sc=a.scores?.[s.id],hk=a.hwk?.[s.id],ts=a.test?.[s.id],has=v=>v!=null&&v!=='',tp=String(a.topic||'').trim(),B=x=>`*${x}*`;
