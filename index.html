@@ -219,7 +219,12 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
     cache[col] = m;
   }
   let channel = null, down = false;
-  async function resync() { for (const col of Object.keys(cache)) { try { await fetchCol(col); emit(col); } catch (e) {} } }
+  async function resync(retry) {
+    try { await sb.auth.getSession(); } catch (e) {}
+    let bad = 0;
+    for (const col of Object.keys(cache)) { try { await fetchCol(col); emit(col); } catch (e) { bad++; } }
+    if (bad && !retry) setTimeout(() => { sb.auth.refreshSession().catch(() => {}).finally(() => resync(true)); }, 3000);
+  }
   function ensureChannel() {
     if (channel) return;
     channel = sb.channel('docs-all')
@@ -234,7 +239,10 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
         if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') down = true;
       });
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && channel) resync(); });
+  /* Телефонда бет ұйықтап қалса (Safari), қайта ашқанда сессияны жаңартып, деректерді толық қайта жүктейміз */
+  let hidAt = Date.now();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { hidAt = Date.now(); return; } if (channel && Date.now() - hidAt > 15000) resync(); });
+  window.addEventListener('pageshow', e => { if (e.persisted && channel) resync(); });
 
   function listen(col, l, err) {
     (listeners[col] ??= new Set()).add(l);
