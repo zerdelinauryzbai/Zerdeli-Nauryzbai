@@ -1075,7 +1075,7 @@ function upsertLocal(col,id,o){PEND.set(col+'/'+id,{col,id,d:JSON.parse(JSON.str
 const attV=()=>{if(isStaff())return S.attendance;const ids=new Set(vis().map(l=>l.id));return S.attendance.filter(a=>ids.has(a.lessonId))};
 const myGids=s=>{const g=stuGroups(s);if(isStaff())return g;const mine=new Set(vis().map(l=>l.groupId));return g.filter(x=>mine.has(x))};
 const attOf=(lid,d)=>S.attendance.find(a=>a.id===lid+'_'+d);
-const jRoster=(l,a)=>{const L=inLesson(l,jDt(a));return a?.sent&&a.marks&&Object.keys(a.marks).length?L.filter(s=>a.marks[s.id]!=null):L};const jMiss=(l,a)=>{const m=a?.marks||{},sc=a?.scores||{},hk=a?.hwk||{},e=v=>v==null||v==='',tt=isTst(l,jDt(a));let n=0;for(const s of jRoster(l,a)){const v=m[s.id];if(!v||(!tt&&(v==='p'||v==='l')&&(e(sc[s.id])||e(hk[s.id]))))n++}return n};const jFull=(l,a)=>jRoster(l,a).length>0&&!jMiss(l,a)&&(isTst(l,jDt(a))||(!!String(a?.topic||'').trim()&&!!String(a?.hw||'').trim()));
+const jRoster=(l,a)=>{const d=jDt(a),L=inLesson(l,d);const fz=a?.marks&&Object.keys(a.marks).length&&(a.sent||(d&&fbObj((S.daily||[]).find(x=>x.id===(l.teacherId||'')+'_'+d)?.feedback)[l.groupId]==='yes'));return fz?L.filter(s=>a.marks[s.id]!=null):L};const jMiss=(l,a)=>{const m=a?.marks||{},sc=a?.scores||{},hk=a?.hwk||{},e=v=>v==null||v==='',tt=isTst(l,jDt(a));let n=0;for(const s of jRoster(l,a)){const v=m[s.id];if(!v||(!tt&&(v==='p'||v==='l')&&(e(sc[s.id])||e(hk[s.id]))))n++}return n};const jFull=(l,a)=>jRoster(l,a).length>0&&!jMiss(l,a)&&(isTst(l,jDt(a))||(!!String(a?.topic||'').trim()&&!!String(a?.hw||'').trim()));
 
 function lessonOf(a){
   const l=lAt(lBy(a.lessonId),a.date),g=l&&gBy(l.groupId),has=Object.keys(a.marks||{}).length>0;
