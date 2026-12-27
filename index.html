@@ -66,7 +66,8 @@ article.tcd.gx .tri{background:#ffe3bd}article.tcd.gx .tri::before{border-left-c
 .fin-mg,.fin-ast small{background:#cfe8b9!important;color:#2c6a0a!important}
 .fin-mg.neg{background:#f6d6d6!important;color:#b42318!important}
 button.btn.fin-sub,.fin .btn.fin-sub{background:#cfe8b9!important;color:#2c6a0a!important;border:0!important;font-weight:600;padding:10px 18px;box-shadow:none!important}
-button.btn.fin-sub:hover{background:#bfe0a3!important}
+button.btn.fin-sub:hover:not(:disabled){background:#bfe0a3!important}
+button.btn.fin-sub:disabled{background:#eef1ec!important;color:#a3aaa1!important;cursor:not-allowed}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -969,11 +970,11 @@ function vFin(){
   const T=k=>yr.reduce((a,r)=>a+(r[k]||0),0);
   const sum=yr.length?`<section class="panel fin-y"><h3>Оқу жылы бойынша</h3><div class="fin-yt"><div class="fin-yh"><span>Ай</span><span>Жалпы кіріс</span><span>Таза пайда</span><span>%</span><span>Астанаға</span></div>${yr.map(r=>`<button type="button" class="fin-yr ${r.m===cur?'on':''}" data-act="fin-m" data-v="${r.m}"><span>${esc(MON[+r.m.slice(5)-1])}</span><span>${nf(r.inc)}</span><span>${nf(r.P)}</span><span>${pc(r.P,r.inc)}</span><b>${nf(r.A)}</b></button>`).join('')}<div class="fin-yr tot"><span>Барлығы</span><span>${nf(T('inc'))}</span><span>${nf(T('P'))}</span><span>${pc(T('P'),T('inc'))}</span><b>${nf(T('A'))}</b></div></div><p class="fin-note">Сомалар теңгемен · % — таза пайданың жалпы кірістегі үлесі</p></section>`:'';
   return `${UI.inMoney?'':'<div class="bar"><h2>Айлық есеп</h2></div><p class="sumline">🔒 Тек директор көреді</p>'}
-  <section class="panel fin">${tabs}<h3 class="fin-t">${esc(finLbl(cur))}</h3><div class="fin-ins">${inp('inc','Жалпы кіріс')}${inp('exp','Шығын')}</div>${ED?'':body}<div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">${ED?`<button type="button" class="lnk" data-act="fin-edx" style="font-size:14px;color:var(--mut)">Бас тарту</button><button type="button" class="btn fin-sub" data-act="fin-done">✓ Есепті тапсыру</button>`:dn?`<span class="m" style="margin-right:auto">✓ Есеп тапсырылған${F.doneAt?' · '+esc(dLabel(String(F.doneAt).slice(0,10))):''}</span><button type="button" class="btn fin-sub" data-act="fin-ed">✎ Қайта өңдеу</button>`:ok?`<button type="button" class="btn fin-sub" data-act="fin-done">✓ Есепті тапсыру</button>`:''}</div></section>${sum}`;
+  <section class="panel fin">${tabs}<h3 class="fin-t">${esc(finLbl(cur))}</h3><div class="fin-ins">${inp('inc','Жалпы кіріс')}${inp('exp','Шығын')}</div>${body}<div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px">${dn?`<span class="m" style="margin-right:auto">✓ Есеп тапсырылған${F.doneAt?' · '+esc(dLabel(String(F.doneAt).slice(0,10))):''}</span><button type="button" class="btn fin-sub" data-act="fin-ed">✎ Қайта өңдеу</button>`:`<button type="button" class="btn fin-sub" data-act="fin-done" ${ok?'':'disabled title="Алдымен жалпы кіріс пен шығынды енгізіңіз"'}>✓ Есепті тапсыру</button>`}</div></section>${sum}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-m]');if(!b)return;UI.finM=b.dataset.v;render();window.scrollTo({top:0})});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-done],[data-act=fin-ed],[data-act=fin-edx]');if(!b||role!=='director')return;const m=UI.finM,a=b.dataset.act;
-  if(a==='fin-ed'){UI.finEd=m;UI.finDr={};render();setTimeout(()=>document.querySelector('[data-fin=inc]')?.focus(),50);return}
+  if(a==='fin-ed'){const F0={...(S.priv['fin-'+m]||{})},F={prev:{inc:F0.inc,exp:F0.exp,doneAt:F0.doneAt||null}};if(F0.doc)F.doc=F0.doc;if(m<FIN_SUB_FROM)F.open=true;S.priv['fin-'+m]=F;privSave('fin-'+m,F);render();setTimeout(()=>document.querySelector('[data-fin=inc]')?.focus(),50);return}
   if(a==='fin-edx'){UI.finEd=null;UI.finDr={};render();return}
   const F={...(S.priv['fin-'+m]||{})},ED=UI.finEd===m,D=UI.finDr||{};
   if(ED){if(D.inc==null||D.exp==null){toast('Жаңа кіріс пен шығынды екеуін де жазыңыз');return}F.inc=D.inc;F.exp=D.exp}
