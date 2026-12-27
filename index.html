@@ -58,6 +58,15 @@ article.tcd.gx .tri{background:#ffe3bd}article.tcd.gx .tri::before{border-left-c
 .tsg .cell{background:#e8f3df!important;border-top:0!important;border-right:0!important;border-bottom:0!important;box-shadow:none!important}
 .tsg .cell:hover{background:#ddeed1!important}
 .tsg .cedit{background:#fff!important;border:0!important}
+
+/* Айлық есеп: жасылдың ашық реңдері */
+.fin-kpi,.fin-ast{background:#e6f3da!important;color:#1f3d0c!important}
+.fin-kpi small,.fin-ast span{color:#4b6a37!important;opacity:1!important}
+.fin-kpi b,.fin-ast b{color:#2c6a0a!important}
+.fin-mg,.fin-ast small{background:#cfe8b9!important;color:#2c6a0a!important}
+.fin-mg.neg{background:#f6d6d6!important;color:#b42318!important}
+button.btn.fin-sub,.fin .btn.fin-sub{background:#cfe8b9!important;color:#2c6a0a!important;border:0!important;font-weight:600;padding:10px 18px;box-shadow:none!important}
+button.btn.fin-sub:hover{background:#bfe0a3!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -959,7 +968,7 @@ function vFin(){
   const T=k=>yr.reduce((a,r)=>a+(r[k]||0),0);
   const sum=yr.length?`<section class="panel fin-y"><h3>Оқу жылы бойынша</h3><div class="fin-yt"><div class="fin-yh"><span>Ай</span><span>Жалпы кіріс</span><span>Таза пайда</span><span>%</span><span>Астанаға</span></div>${yr.map(r=>`<button type="button" class="fin-yr ${r.m===cur?'on':''}" data-act="fin-m" data-v="${r.m}"><span>${esc(MON[+r.m.slice(5)-1])}</span><span>${nf(r.inc)}</span><span>${nf(r.P)}</span><span>${pc(r.P,r.inc)}</span><b>${nf(r.A)}</b></button>`).join('')}<div class="fin-yr tot"><span>Барлығы</span><span>${nf(T('inc'))}</span><span>${nf(T('P'))}</span><span>${pc(T('P'),T('inc'))}</span><b>${nf(T('A'))}</b></div></div><p class="fin-note">Сомалар теңгемен · % — таза пайданың жалпы кірістегі үлесі</p></section>`:'';
   return `${UI.inMoney?'':'<div class="bar"><h2>Айлық есеп</h2></div><p class="sumline">🔒 Тек директор көреді</p>'}
-  <section class="panel fin">${tabs}<h3 class="fin-t">${esc(finLbl(cur))}</h3><div class="fin-ins">${inp('inc','Жалпы кіріс')}${inp('exp','Шығын')}</div>${finDone(cur,F)?`<p class="fin-chk ok" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>✓ Есеп тапсырылған${F.doneAt?' · '+esc(dLabel(String(F.doneAt).slice(0,10))):''}</span><button type="button" class="lnk" data-act="fin-reopen" style="font-size:13px;color:var(--mut)">Қайта ашу</button></p>`:ok?`<button type="button" class="btn pri" data-act="fin-done" style="width:100%;margin:4px 0 12px">✓ Есепті тапсыру</button>`:''}${body}</section>${sum}`;
+  <section class="panel fin">${tabs}<h3 class="fin-t">${esc(finLbl(cur))}</h3><div class="fin-ins">${inp('inc','Жалпы кіріс')}${inp('exp','Шығын')}</div>${finDone(cur,F)?`<p class="fin-chk ok" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>✓ Есеп тапсырылған${F.doneAt?' · '+esc(dLabel(String(F.doneAt).slice(0,10))):''}</span><button type="button" class="lnk" data-act="fin-reopen" style="font-size:13px;color:var(--mut)">Қайта ашу</button></p>`:''}${body}${ok&&!finDone(cur,F)?`<div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn fin-sub" data-act="fin-done">✓ Есепті тапсыру</button></div>`:''}</section>${sum}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-m]');if(!b)return;UI.finM=b.dataset.v;render();window.scrollTo({top:0})});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-done],[data-act=fin-reopen]');if(!b||role!=='director')return;const m=UI.finM,F={...(S.priv['fin-'+m]||{})};if(b.dataset.act==='fin-done'){if(F.inc==null||F.exp==null){toast('Алдымен кіріс пен шығынды жазыңыз');return}F.done=true;F.doneAt=new Date().toISOString();delete F.open;S.priv['fin-'+m]=F;privSave('fin-'+m,F);render();return}if(!b.dataset.c){b.dataset.c=1;b.textContent='Растау: қайта ашу';return}delete F.done;delete F.doneAt;if(m<FIN_SUB_FROM)F.open=true;S.priv['fin-'+m]=F;privSave('fin-'+m,F);render()});
