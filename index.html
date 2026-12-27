@@ -1523,7 +1523,7 @@ function spDet(id){const cur=today().slice(0,7);let f=UI.spF||cur,t=UI.spT||cur;
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
   const P=payFor(id,ms),adm=String(id).startsWith('u:'),nm=adm?userProf(id.slice(2)).name:(tBy(id)?.name||'');
   frm.onsubmit=e=>e.preventDefault();frm.oninput=null;frm.onchange=null;frm.onkeydown=null;frm.dataset.info='';
-  frm.innerHTML=`<h2>${esc(nm)}</h2><p class="m" style="margin:2px 0 12px">Толық есеп · мұғалім өз бетінде дәл осылай көреді</p>${adm?'':tarBlock(tarPub(id))}${ms.slice().reverse().map(m=>payBlock(m,P[m])).join('')}<div class="fb"><button type="button" class="btn" id="spDc">Жабу</button></div>`;
+  frm.innerHTML=`<h2>${esc(nm)}</h2><p class="m" style="margin:2px 0 12px">Толық есеп</p>${ms.slice().reverse().map(m=>payBlock(m,P[m])).join('')}<div class="fb"><button type="button" class="btn" id="spDc">Жабу</button></div>`;
   $('#spDc').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();frm.scrollTop=0}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=sp-det]');if(!b)return;e.preventDefault();e.stopPropagation();spDet(b.dataset.id)},true);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=sp-tog]');if(!b)return;UI.spOpen=!UI.spOpen;render()});
