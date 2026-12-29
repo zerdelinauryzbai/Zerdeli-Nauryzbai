@@ -1017,7 +1017,7 @@ const stuGroups=s=>{const g=new Set();for(const id of stuLes(s)){const l=lBy(id)
 /* Нақты оқушы саны (аты-жөні мен телефоны бірдей жазбалар бір бала) және жазылымдар саны (әр топ/жеке сабақ бөлек) */
 const uKey=s=>String(s.name||'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(' ').sort().join(' ')+'|'+String(s.phone||'').replace(/\D/g,'').slice(-10);
 const uniqN=L=>new Set(L.map(uKey)).size;
-const enrolls=()=>active().flatMap(s=>{const G=[s.groupId,...stuGroups(s).filter(g=>g!==s.groupId&&['extra','individual'].includes(gBy(g)?.type))];return G.map(g=>({...s,groupId:g}))});
+const enrolls=()=>active().flatMap(s=>{const G=[s.groupId,...stuGroups(s).filter(g=>g!==s.groupId&&gBy(g)?.type==='individual')];return G.map(g=>({...s,groupId:g}))});
 const stuGNames=s=>(gBy(s.groupId)?[s.groupId,...xGids(s)]:stuGroups(s)).map(g=>gBy(g)?.name).filter(Boolean).sort((a,b)=>a.localeCompare(b,'kk',{numeric:true})).join(', ');
 const inLesson=(l,d)=>active().filter(s=>stuLes(s).includes(l.id)&&(!d||!s.joined||String(s.joined).slice(0,10)<=d)).sort(byName);const jDt=a=>a?.date||(/\d{4}-\d\d-\d\d$/.exec(a?.id||'')||[])[0]||null;
 const isXG=gid=>gBy(gid)?.type==='extra';
