@@ -1570,7 +1570,7 @@ function vGroups(){
 }
 /* Толмаған топтар: 12 оқушыға жетпеген негізгі топтар */
 const GRP_FULL=12;
-function notFullH(){const L=myGr().filter(g=>g.type==='group'||!g.type).map(g=>({g,n:gIn(g.id).length})).filter(x=>x.n<GRP_FULL).sort((a,b)=>a.n-b.n||byName(a.g,b.g));
+function notFullH(){const L=myGr().filter(g=>g.type==='group'||!g.type).map(g=>({g,n:gIn(g.id).length})).filter(x=>x.n<GRP_FULL);const cl=g=>{const m=String(g.name).match(/(\d+)\s*-?\s*сынып/i);return m?+m[1]:99},st=g=>S.lessons.filter(l=>l.groupId===g.id).map(l=>l.start||'').sort()[0]||'99';L.sort((a,b)=>cl(a.g)-cl(b.g)||st(a.g).localeCompare(st(b.g))||byName(a.g,b.g));
   if(!L.length)return '';
   return `<section class="panel nfg"><h3>Толмаған топтар <span class="m">· ${L.length}</span></h3>${L.map(x=>`<div class="nfr"><span>${gLink(x.g.id)}</span><span class="n"><b>${x.n}</b>/${GRP_FULL} · <i>${GRP_FULL-x.n} орын</i></span></div>`).join('')}</section>`}
 const grpV=()=>myGr().filter(g=>g.type!=='individual');
