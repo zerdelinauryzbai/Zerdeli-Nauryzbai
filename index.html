@@ -1570,10 +1570,10 @@ function vGroups(){
 }
 /* Толмаған топтар: 12 оқушыға жетпеген негізгі топтар */
 const GRP_FULL=12;
-function notFullH(){const L=myGr().filter(g=>g.type==='group'||!g.type).map(g=>({g,n:gIn(g.id).length})).filter(x=>x.n<GRP_FULL);const cl=g=>{const m=String(g.name).match(/(\d+)\s*-?\s*сынып/i);return m?+m[1]:99},st=g=>S.lessons.filter(l=>l.groupId===g.id).map(l=>l.start||'').sort()[0]||'99';L.sort((a,b)=>cl(a.g)-cl(b.g)||st(a.g).localeCompare(st(b.g))||byName(a.g,b.g));
+function notFullH(){const A=myGr().filter(g=>g.type==='group'||!g.type).map(g=>({g,n:gIn(g.id).length})),L=A.filter(x=>x.n<GRP_FULL);const cl=g=>{const m=String(g.name).match(/(\d+)\s*-?\s*сынып/i);return m?+m[1]:99},st=g=>S.lessons.filter(l=>l.groupId===g.id).map(l=>l.start||'').sort()[0]||'99';L.sort((a,b)=>cl(a.g)-cl(b.g)||st(a.g).localeCompare(st(b.g))||byName(a.g,b.g));
   if(!L.length)return '';
-  const pc=Math.round(L.reduce((a,x)=>a+x.n,0)/(L.length*GRP_FULL)*100),op=!!UI.nfo;
-  return `<section class="gsec nfg ${op?'open':''}"><button type="button" class="gsh" data-act="nf-tog" aria-expanded="${op}"><span class="gsn">Толмаған топтар<span class="tri" aria-hidden="true"></span></span><span class="gsm">${L.length} топ · <b class="nfp">${pc}% толы</b></span></button>${op?`<div class="nfb">${L.map(x=>`<div class="nfr"><span>${gLink(x.g.id)}</span><span class="n"><b>${x.n}</b>/${GRP_FULL} · ${Math.round(x.n/GRP_FULL*100)}% · <i>${GRP_FULL-x.n} орын</i></span></div>`).join('')}</div>`:''}</section>`}
+  const full=A.length-L.length,pc=Math.round(full/A.length*100),op=!!UI.nfo;
+  return `<section class="gsec nfg ${op?'open':''}"><button type="button" class="gsh" data-act="nf-tog" aria-expanded="${op}"><span class="gsn">Толмаған топтар<span class="tri" aria-hidden="true"></span></span><span class="gsm">${A.length} топтың ${full}-і толы · <b class="nfp">${pc}%</b></span></button>${op?`<div class="nfb">${L.map(x=>`<div class="nfr"><span>${gLink(x.g.id)}</span><span class="n"><b>${x.n}</b>/${GRP_FULL} · <i>${GRP_FULL-x.n} орын</i></span></div>`).join('')}</div>`:''}</section>`}
 document.addEventListener('click',e=>{if(!e.target.closest?.('[data-act=nf-tog]'))return;UI.nfo=!UI.nfo;render()});
 const grpV=()=>myGr().filter(g=>g.type!=='individual');
 function vIndiv(){
