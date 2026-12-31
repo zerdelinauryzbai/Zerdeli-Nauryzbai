@@ -1368,7 +1368,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t.classList?.contain
   const x=roomBusy(l,to);if(x){toast(`${to}: ${(x.days||[]).filter(d=>(l.days||[]).includes(d)).map(d=>DOW[d]).join(', ')} ${x.start}–${x.end} — ${gBy(x.groupId)?.name||''} сабағы бар`);t.value='';return}
   const {id,...o}=l;save('lessons',l.id,{...o,room:to}).then(()=>toast(`${l.subject} · ${gBy(l.groupId)?.name||''} → ${to}`))});
 /* Демалыс күндері: сабақ жоқ — журнал, кері байланыс, келу талап етілмейді */
-function offPanel(){const td=today(),L=(S.offdays||[]).filter(x=>x.id>=td).sort((a,b)=>a.id.localeCompare(b.id));if(!L.length)return '';
+const OFF_UNTIL='2027-01-03';
+function offPanel(){const td=today();if(td>OFF_UNTIL)return '';const L=(S.offdays||[]).filter(x=>x.id>=td).sort((a,b)=>a.id.localeCompare(b.id));if(!L.length)return '';
   const gr=[];for(const x of L){const g=gr[gr.length-1],prev=g&&ymd(new Date(new Date(g.to+'T12:00').getTime()+864e5));if(g&&prev===x.id&&(g.note||'')===(x.note||'')){g.to=x.id;g.ids.push(x.id)}else gr.push({from:x.id,to:x.id,note:x.note||'',ids:[x.id]})}
   return `<section class="panel offp"><b>🏖 Демалыс күндері</b>${gr.map(g=>`<div class="offr"><span>${esc(dLabel(g.from))}${g.to!==g.from?' — '+esc(dLabel(g.to)):''}${g.note?` · <span class="m">${esc(g.note)}</span>`:''}</span>${isStaff()&&role!=='curator'?`<button type="button" class="lnk" data-act="off-del" data-ids="${esc(g.ids.join(','))}" style="color:var(--red)">өшіру</button>`:''}</div>`).join('')}</section>`}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=off-add],[data-act=off-del]');if(!b||!isStaff()||role==='curator')return;
@@ -1382,7 +1383,7 @@ function vSchedule(){
   const all=S.lessons.length?vis():[],hasAM=all.some(l=>mins(l.start)<780),hasPM=all.some(l=>mins(l.start)>=780);if(!(hasAM&&hasPM))UI.shift='all';
   if(UI.day==null||!used.includes(UI.day))UI.day=used.includes(td)?td:(used.find(x=>((x+6)%7)>((td+6)%7))??used[0]??1);
   const shiftSeg=hasAM&&hasPM?`<div class="seg" role="group" aria-label="Ауысым">${[['all','Барлығы'],['am','Таңғы'],['pm','Түскі']].map(([v,t])=>`<button type="button" data-act="shift" data-v="${v}" data-on="1" class="${UI.shift===v?'on':''}">${t}</button>`).join('')}</div>`:'';
-  return `<div class="bar"><h2>${role==='teacher'?'Менің кестем':'Сабақ кестесі'}</h2><div class="f">${shiftSeg}${isStaff()&&role!=='curator'?'<button class="btn" data-act="off-add">🏖 Демалыс</button>':''}<button class="btn pri adm" data-act="add-lesson">+ Сабақ қосу</button></div></div>${offPanel()}
+  return `<div class="bar"><h2>${role==='teacher'?'Менің кестем':'Сабақ кестесі'}</h2><div class="f">${shiftSeg}${isStaff()&&role!=='curator'&&today()<=OFF_UNTIL?'<button class="btn" data-act="off-add">🏖 Демалыс</button>':''}<button class="btn pri adm" data-act="add-lesson">+ Сабақ қосу</button></div></div>${offPanel()}
   <section style="margin-bottom:20px"><div class="lpanel"><div class="seg sdays" role="group" aria-label="Апта күні">${(used.length?used:[1]).map(x=>`<button type="button" data-act="day" data-v="${x}" class="${x===UI.day?'on':''}" data-on="1"><span class="dwl">${DOWL[x]}</span><span class="dws">${DOW[x]}</span></button>`).join('')}</div></div>${(d=>isHol(d)?`<p class="holb">🎄 Демалыс күні${offOf(d).note?' · '+esc(offOf(d).note):''} — сабақтар өтпейді</p>`:'')(ymd(ws[(UI.day+6)%7]))}${dayTable(UI.day,ws,clashes(UI.day))}</section>
   <p class="sumline" style="margin-top:14px">Ұяшықты бассаңыз, сабақ туралы толық мәлімет ашылады, журналға сол жерден өтесіз.${isStaff()?' «Біріккен» — бір мұғалім бір уақытта бірнеше топқа сабақ береді; айлықта бір сабақ болып есептеледі.':''}</p>`;
 }
