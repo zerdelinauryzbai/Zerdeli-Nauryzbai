@@ -1182,7 +1182,7 @@ const gTarName=g=>(G_TAR().find(x=>x[0]===g?.pay)||[])[1]||'';
 const GRPK=['stu','hour'];
 const FLAT={ind:'жеке сабақ',ind2:'жеке сабақ (2-баға)',mini:'мини-топ'};
 const tariff=tid=>(tid&&S.priv['tariff-'+tid])||S.priv.tariff||DEF_TAR;
-const PAYR=['director','admin','curator'];const admList=()=>(S.users||[]).filter(u=>PAYR.includes(u.role)).map(u=>({id:u.user_id,name:u.name||u.email||ROLEN[u.role],rl:u.role}));
+const PAYR=['director','admin','curator'];const admList=()=>[...(S.users||[]).filter(u=>PAYR.includes(u.role)).map(u=>({id:u.user_id,name:u.name||u.email||ROLEN[u.role],rl:u.role})),...(S.curators||[]).filter(c=>String(c.id).startsWith('slot-')).map(c=>({id:c.id,name:c.name,rl:'curator'}))];
 const fixOn=(T,m)=>+T?.fixed>0&&(!T.fixedFrom||m>=T.fixedFrom);
 
 /* тұрақты айлық, сабаққа бөлінген: айлық сол айдағы кесте бойынша сабақтарға тең бөлінеді; орындалмаған сабақтың үлесі төленбейді («Пауза» ұсталмайды) */
@@ -1535,7 +1535,7 @@ function payAll(){const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
 /* Айлықтар: мұғалімнің толық есебі (мұғалім өз «Менің айлығым» бетінде көретінмен бірдей) */
 function spDet(id){const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
-  const P=payFor(id,ms);for(const m of ms){const r=salary(m).rows.find(x=>x.tid===id);if(r){P[m].adj=r.adj;P[m].advs=r.advs||[]}}const adm=String(id).startsWith('u:'),nm=adm?userProf(id.slice(2)).name:(tBy(id)?.name||'');
+  const P=payFor(id,ms);for(const m of ms){const r=salary(m).rows.find(x=>x.tid===id);if(r){P[m].adj=r.adj;P[m].advs=r.advs||[]}}const adm=String(id).startsWith('u:'),nm=adm?(admList().find(x=>'u:'+x.id===id)?.name||userProf(id.slice(2)).name):(tBy(id)?.name||'');
   frm.onsubmit=e=>e.preventDefault();frm.oninput=null;frm.onchange=null;frm.onkeydown=null;frm.dataset.info='';
   frm.innerHTML=`<h2>${esc(nm)}</h2><p class="m" style="margin:2px 0 12px">Толық есеп</p>${adm?(UI.salM=t,admPay(id.slice(2))):ms.slice().reverse().map(m=>payBlock(m,P[m],1)).join('')}<div class="fb">${adm?'':`<button type="button" class="btn pri" data-act="sp-adj" data-id="${esc(id)}" style="margin-right:auto">+ Бонус / ұстау / аванс</button>`}<button type="button" class="btn" id="spDc">Жабу</button></div>`;UI.spDet=id;
   $('#spDc').onclick=()=>{UI.spDet=null;dlg.close()};dlg.oncancel=()=>{UI.spDet=null};if(!dlg.open)dlg.showModal();frm.scrollTop=0}
@@ -2422,7 +2422,7 @@ document.addEventListener('click',e=>{if(e.target.closest?.('[data-act=users-rel
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=ureq-ok],[data-act=ureq-no]');if(!b||realRole!=='director')return;const ok=b.dataset.act==='ureq-ok',uid=b.dataset.u||b.dataset.uid,u=S.users.find(x=>x.user_id===uid);b.disabled=true;
   const {data,error}=await SB.from('profiles').update(ok?{role:b.dataset.r||'admin',requested_role:null}:{requested_role:null}).eq('user_id',uid).select('role');
   if(error||!data?.length){b.disabled=false;toast('Сақталмады');return}if(u){u.requested_role=null;if(ok)u.role=b.dataset.r||'admin'}
-  {const c=(S.claims||[]).find(x=>x.id===uid&&x.curSlot);if(c){const sl=(S.curators||[]).find(x=>x.id===c.curSlot);if(ok&&b.dataset.r==='curator'&&sl){await save('curators',uid,{groups:sl.groups||[],name:u?.name||sl.name});const sp=S.priv['spay-'+sl.id];if(sp){S.priv['spay-'+uid]=sp;privSave('spay-'+uid,sp);del('private','spay-'+sl.id);delete S.priv['spay-'+sl.id]}await del('curators',sl.id)}await del('claims',uid)}}
+  {const c=(S.claims||[]).find(x=>x.id===uid&&x.curSlot);if(c){const sl=(S.curators||[]).find(x=>x.id===c.curSlot);if(ok&&b.dataset.r==='curator'&&sl){await save('curators',uid,{groups:sl.groups||[],name:u?.name||sl.name});const sp=S.priv['spay-'+sl.id];if(sp){S.priv['spay-'+uid]=sp;privSave('spay-'+uid,sp);del('private','spay-'+sl.id);delete S.priv['spay-'+sl.id]}for(const k of Object.keys(S.priv).filter(k=>k.startsWith('adj-'))){const it=S.priv[k]?.items||[];if(it.some(x=>x.teacherId==='u:'+sl.id)){const items=it.map(x=>x.teacherId==='u:'+sl.id?{...x,teacherId:'u:'+uid}:x);S.priv[k]={items};privSave(k,{items})}}await del('curators',sl.id)}await del('claims',uid)}}
   toast(ok?`${u?.name||''}: ${b.dataset.r==='curator'?'куратор':'әкімші'} болып бекітілді`:`${u?.name||''}: сұрау қабылданбады`);render()});
 document.addEventListener('change',async e=>{const s=e.target;if(!s.classList?.contains('urole'))return;if(realRole!=='director'){s.value=S.users.find(x=>x.user_id===s.dataset.uid)?.role||s.value;return}
   const uid=s.dataset.uid,role=s.value,u=S.users.find(x=>x.user_id===uid),prev=u?.role;s.disabled=true;
