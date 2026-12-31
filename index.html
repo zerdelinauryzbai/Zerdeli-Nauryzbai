@@ -1522,7 +1522,7 @@ function vMoney(){
   let inner;if(tb==='fin'){UI.inMoney=true;try{inner=vFin()}finally{UI.inMoney=false}}else{if(!S.privLoaded)inner=skel();else{UI.spOpen=true;inner=S.teachers.length?payAll():'<p class="empty">Мұғалім жоқ</p>'}}
   return `<div class="bar"><h2>Қаржы</h2></div><p class="sumline">🔒 Тек директор көреді</p>${seg}${inner}`}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=mt]');if(!b)return;UI.mt=b.dataset.v;render()});
-function payAll(){const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
+function payAll(){if(!S.usersLoaded)loadUsers();const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
   const by={},av={};for(const m of ms)for(const r of salary(m).rows){by[r.tid]=(by[r.tid]||0)+r.sum-(+r.adv||0);if(+r.adv)av[r.tid]=(av[r.tid]||0)+(+r.adv)}
   if(!UI.spX){UI.spX=new Set();try{for(const x of JSON.parse(localStorage.getItem('zSpX')||'[]'))UI.spX.add(x)}catch(e){}}
