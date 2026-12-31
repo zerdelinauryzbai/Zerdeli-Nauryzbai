@@ -933,8 +933,8 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=go-a
     else del({tch:'teachers',les:'lessons',room:'rooms',exam:'exams'}[t],id).then(done)}});
 /* ===== Айлық есеп: кіріс, шығын, пайда, үлестер (тек директор) ===== */
 const FIN_SY=()=>{const d=new Date(),y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1;return Array.from({length:12},(_,i)=>{const m=(6+i)%12,yy=y+(6+i>=12?1:0);return `${yy}-${String(m+1).padStart(2,'0')}`})};
-function finCalc(inc,exp){const P=(+inc||0)-(+exp||0),r=x=>Math.round(x);if(P<=0)return {P,D:0,EA:0,E:0,NA:0,N:0,S:0,A:0,neg:true};const D=0,EA=P,E=r(P*.20),NA=P-E,N=r(NA*.05),S=r(NA*.10),A=NA-N-S;return {P,D,EA,E,NA,N,S,A}}
-const FIN_ROWS=[['P','Таза пайда','жалпы кіріс − шығын',1],['E','Ерасыл ағай (20%)','таза пайданың 20%-ы'],['NA','Нұрсұлтан ағайға','таза пайда − Ерасыл ағай',2],['N','Нұрсұлтан ағай (5%)','«Нұрсұлтан ағайға» сомасының 5%-ы'],['S','Сетерқан ағай (10%)','«Нұрсұлтан ағайға» сомасының 10%-ы'],['A','Астанаға өткізу','«Нұрсұлтан ағайға» − Нұрсұлтан ағай − Сетерқан ағай',1]];
+function finCalc(inc,exp){const P=(+inc||0)-(+exp||0),r=x=>Math.round(x);if(P<=0)return {P,D:0,EA:0,E:0,NA:0,N:0,S:0,A:0,neg:true};const D=0,EA=P,E=r(P*.20),NA=P-E,N=0,S=r(NA*.10),A=NA-S;return {P,D,EA,E,NA,N,S,A}}
+const FIN_ROWS=[['P','Таза пайда','жалпы кіріс − шығын',1],['E','Ерасыл ағай (20%)','таза пайданың 20%-ы'],['NA','Қалғаны','таза пайда − Ерасыл ағай',2],['S','Сетерқан ағай (10%)','қалғанның 10%-ы'],['A','Астанаға өткізу','қалғаны − Сетерқан ағай',1]];
 const finLbl=m=>{const[y,mm]=m.split('-');return `${MON[+mm-1]} ${y}`};
 /* Есепті тапсыру ережесі 2026 желтоқсаннан бастап; одан бұрынғы толтырылған айлар тапсырылған болып саналады */
 const FIN_SUB_FROM='2026-12',finDone=(m,F)=>!!F&&(!!F.done||(m<FIN_SUB_FROM&&F.inc!=null&&F.exp!=null&&!F.open));
@@ -957,8 +957,8 @@ function vFin(){
     body=`<div class="fin-kpi"><div><small>Таза пайда</small><b>${nf(c.P)} ₸</b><span class="fin-mg ${c.P<0?'neg':''}">${mg}% · кірістен</span></div></div>
     <h4 class="fin-h">Пайданы бөлу</h4>
     <div class="fin-list">
-      ${row('Ерасыл ағай','20%',c.E)}${pass('Нұрсұлтан ағайға',c.NA)}
-      ${row('Нұрсұлтан ағай','5%',c.N)}${row('Сетерқан ағай','10%',c.S)}
+      ${row('Ерасыл ағай','20%',c.E)}${pass('Қалғаны',c.NA)}
+      ${row('Сетерқан ағай','10%',c.S)}
     </div>
     <div class="fin-ast"><span>Астанаға өткізу</span><b>${nf(c.A)} ₸</b><small>${pc(c.A,c.P)}% · таза пайдадан</small></div>
     <p class="fin-chk ${sumOK?'ok':'bad'}">${sumOK?'✓ Үлестердің қосындысы таза пайдаға тең':'✕ Үлестердің қосындысы таза пайдаға тең емес'}</p>
